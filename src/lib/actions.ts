@@ -4,35 +4,43 @@ import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 
 export async function signUp(formData: FormData) {
-  const supabase = await createClient()
-  const name = formData.get('name') as string
-  const email = formData.get('email') as string
-  const password = formData.get('password') as string
+  try {
+    const supabase = await createClient()
+    const name = formData.get('name') as string
+    const email = formData.get('email') as string
+    const password = formData.get('password') as string
 
-  const { error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: { full_name: name },
-    },
-  })
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { full_name: name },
+      },
+    })
 
-  if (error) return { error: error.message }
-  return { success: true }
+    if (error) return { error: error.message }
+    return { success: true }
+  } catch (e: any) {
+    return { error: e?.message || 'Sign up failed. Check your Supabase project settings.' }
+  }
 }
 
 export async function signIn(formData: FormData) {
-  const supabase = await createClient()
-  const email = formData.get('email') as string
-  const password = formData.get('password') as string
+  try {
+    const supabase = await createClient()
+    const email = formData.get('email') as string
+    const password = formData.get('password') as string
 
-  const { error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  })
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    })
 
-  if (error) return { error: error.message }
-  return { success: true }
+    if (error) return { error: error.message }
+    return { success: true }
+  } catch (e: any) {
+    return { error: e?.message || 'Sign in failed. Check your Supabase project settings.' }
+  }
 }
 
 export async function signOut() {
