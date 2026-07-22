@@ -75,7 +75,7 @@ export default function Home() {
 
       <footer className="border-t-2 border-neon-border px-6 py-4 text-center">
         <span className="text-[11px] font-mono text-neon-muted">
-          CERT_SAS v1.0 // {new Date().getFullYear()}
+          CERT_SAS v1.0 // {new Date().getFullYear()} // Created by Kalmadi Saisiddi // 143saisiddi@gmail.com
         </span>
       </footer>
     </div>

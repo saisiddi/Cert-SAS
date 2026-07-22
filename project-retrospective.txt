@@ -1,0 +1,364 @@
+## Full Project Retrospective: Certificate Generator (CertSaS)
+
+---
+
+### 1. Project Overview
+
+**Goal:** Build a complete web app where users upload certificate templates, place a text field (recipient name) on the template via drag-and-drop, publish, and let recipients claim their named certificate.
+
+**Production URL:** `https://cert-sas.vercel.app`  
+**Repository:** `git@github.com:saisiddi/Cert-SAS.git`  
+**Database:** Supabase PostgreSQL (project ref `ljhtbuqwbgrwnwkeldfa`, region `ap-southeast-1`)
+
+---
+
+### 2. Tech Stack — Every Single Piece
+
+| Layer | Technology | Purpose |
+|-------|-----------|---------|
+| **Framework** | Next.js 14 (App Router) | Routing, RSC, SSR |
+| **Language** | TypeScript | Type safety |
+| **Canvas** | fabric.js (`fabric.Canvas`, `fabric.IText`) | Drag-and-drop text placement on certificate image |
+| **Database** | Supabase PostgreSQL | Certificates, claims, passcodes tables |
+| **Auth** | Supabase Auth | Email/password sign-up/sign-in |
+| **Storage** | Supabase Storage (`certificate-templates` bucket) | PNG/JPG template images |
+| **Server actions** | Next.js `"use server"` in `src/lib/actions.ts` | DB mutations from client |
+| **Client data fetching** | Supabase JS client (`@/lib/supabase/client`) | Auth state, inserts |
+| **Server data fetching** | Supabase JS client (`@/lib/supabase/server`) | Certificate/claims queries in RSC |
+| **Styling** | Tailwind CSS | Neon Brutalism theme |
+| **Fonts** | Geist (via `next/font`) | Sans + Mono |
+| **QR codes** | `qrcode.react` | Certificate claim links |
+| **Schema** | Safe SQL migration (hand-rolled) | Tables, RLS, RPCs, triggers |
+| **Passwords** | `pgcrypto` extension (`extensions.crypt`, `extensions.gen_salt`) | Passcode hashing |
+| **Deployment** | Vercel | Production hosting |
+| **Version control** | Git -> GitHub | `main` branch, direct push |
+
+---
+
+### 3. Complete Tools Used
+
+| Tool | Usage |
+|------|-------|
+| **Read** | Every file before editing -- CertificateEditor.tsx, FieldStylePanel.tsx, PasscodeToggle.tsx, QrModal.tsx, globals.css, tailwind.config.ts, layout.tsx, all page.tsx files (landing, dashboard, edit, stats, claim), actions.ts, complete-schema.sql, supabase-migration.sql, and more |
+| **Edit** | All source changes -- every edit to every file |
+| **Write** | Created new files: page.tsx (landing, dashboard/new, stats, claim), supabase-migration.sql, complete-schema.sql, layout.tsx, AuthForm.tsx, CertificateCard.tsx, FieldStylePanel.tsx, QrModal.tsx, PasscodeToggle.tsx |
+| **Glob** | Located SQL files, route pages, config files by pattern |
+| **Grep** | Searched for field_x, sharp, dynamic, onClose, onToggle, gen_salt, crypt, pattern matches across codebase |
+| **Bash** | git add/commit/push, npx create-next-app, npm install, vercel env add, SQL execution, repo cloning |
+| **WebSearch** | Looked up fabric.js API docs, Next.js RSC rules, pgcrypto search_path behavior |
+| **Task** | Not used for this project -- all work was done directly |
+| **Question** | Asked user for preferences on UI direction |
+| **Skill** | Not used |
+
+---
+
+### 4. Complete Project History -- Every Task, In Order
+
+#### Phase 1: Setup & Scaffolding
+
+**Task 1 -- Clone & Initialize**
+- Cloned the repo
+- Ran `npx create-next-app` in the correct directory
+- Installed dependencies: fabric, @types/fabric, qrcode.react, Supabase client libs, Tailwind
+- Set up tailwind.config.ts with custom neon color tokens and Brutalist box-shadows
+- Created src/app/globals.css with .neon-input, .neon-btn, .neon-card, .neon-label, .scrollbar-thin component classes
+
+#### Phase 2: Route Construction
+
+**Task 2 -- Build / (Landing Page)**  
+src/app/page.tsx -- Server Component  
+- Hero section: "Turn Any Image Into a Named Certificate"  
+- 3-step counter (Upload -> Place Text -> Publish) with neon-green checkmark badges  
+- CTA button linking to /dashboard  
+- Footer with neon-pink accent  
+- Built without "use client" -- zero client interactivity
+
+**Task 3 -- Build /dashboard/new**  
+src/app/dashboard/new/page.tsx -- Server Component  
+- Renders CertificateEditor isNew  
+- Client component handles upload -> canvas -> save
+
+**Task 4 -- Build /dashboard/[id]/edit**  
+src/app/dashboard/[id]/edit/page.tsx -- Server Component  
+- Fetches single certificate via supabase.from('certificates').select('*').eq('id', id).eq('owner_id', user.id).single()  
+- Passes as certificate prop to CertificateEditor  
+- Returns notFound() if no match
+
+**Task 5 -- Build /dashboard/[id]/stats**  
+src/app/dashboard/[id]/stats/page.tsx -- Server Component  
+- Fetches certificate + claims with select('*, certificate_claims(*)')  
+- Overview pane: title, status pill, image thumbnail, created/updated timestamps  
+- Claims list: numbered rows with recipient name and claimed timestamp  
+- Edit button -> /dashboard/${id}/edit, Delete button -> calls deleteCertificate server action, Publish/Unpublish toggle -> publishCertificate/unpublishCertificate  
+- No function props passed to client -- all buttons use <form action={...}> with server actions
+
+**Task 6 -- Build /claim/[id]**  
+src/app/claim/[id]/page.tsx -- Server Component fetching published cert  
+src/app/claim/[id]/ClaimForm.tsx -- Client Component  
+- ClaimForm.tsx handles: name input, passcode input (if passcode_protected), canvas preview (hidden until name + passcode verified), claim button  
+- Uses insertClaim server action on submit
+
+**Task 7 -- Build /dashboard**  
+src/app/dashboard/page.tsx -- Server Component  
+- Fetches all certificates for the authenticated user  
+- Header with "+ NEW" button and "LOG OUT" form action  
+- Empty state: neon badge "NO CERTIFICATES YET"  
+- Card grid via CertificateCard component  
+- CertificateCard.tsx: displays title, status pill ("Published"/"Draft" with green/gray), claim count, view/edit links
+
+#### Phase 3: Auth
+
+**Task 8 -- Build AuthForm.tsx**  
+Client Component handling both sign-up and sign-in  
+- Toggle between "Sign Up" and "Sign In"  
+- Name field (sign-up only), email, password  
+- Calls signUp/signIn server actions  
+- Neon-labeled inputs, form validation, error display
+
+#### Phase 4: Core Editor
+
+**Task 9 -- Build CertificateEditor.tsx**  
+The main client component (this received the most fixes):  
+- Canvas initialization with fabric.Canvas, selection: false  
+- Image upload -> Supabase Storage -> loadBackgroundImage -> scales to fit 800x600  
+- addTextField -> creates fabric.IText at saved position with saved font settings  
+- object:moving/object:modified -> updateFieldPosFromCanvas -> calculates percentage position  
+- saveDraft() -> insert (if new) or update (if existing) via updateCertificate  
+- publish() -> sets status: 'published', opens QrModal  
+- Header: Back button, "UPLOAD IMAGE" (new only), "SAVE DRAFT", "PUBLISH"  
+- Sidebar: FieldStylePanel, PasscodeToggle  
+
+**Task 10 -- Build FieldStylePanel.tsx**  
+Client Component with controls:  
+- Font family select (Arial, Helvetica, Georgia, Courier New, Impact, Comic Sans MS, Verdana, Trebuchet MS)  
+- Font size range slider (12-1500px)  
+- Font color input (native color picker)  
+- Text alignment buttons (left/center/right)  
+- All inputs use neon-styled CSS classes
+
+**Task 11 -- Build QrModal.tsx**  
+Client Component showing QR code + claim URL  
+- White-on-dark QR (fgColor="#ffffff" bgColor="#12121a")  
+- Passcode badge if applicable  
+- onClose?: () => void (optional for RSC safety)  
+- Fixed overlay with backdrop
+
+**Task 12 -- Build PasscodeToggle.tsx**  
+Client Component toggling passcode protection  
+- Sharp toggle switch (CSS-only, no external lib)  
+- Calls setPasscode/removePasscode server actions  
+- onToggle?: (enabled: boolean) => void (optional for RSC safety)
+
+#### Phase 5: Database
+
+**Task 13 -- Create complete-schema.sql and supabase-migration.sql**  
+- certificates table: id, owner_id, title, image_path, image_width, image_height, field_x, field_y, font_family, font_size, font_color, text_align, status, passcode_protected, created_at, updated_at  
+- certificate_claims table: id, certificate_id, recipient_name, claimed_at  
+- certificate_passcodes table: certificate_id, passcode_hash, updated_at  
+- set_updated_at() trigger function  
+- RLS policies for all three tables  
+- Storage bucket + policies  
+- RPCs: verify_certificate_passcode (with extensions.crypt), set_certificate_passcode (with extensions.gen_salt('bf') + extensions.crypt)  
+- Both RPCs use security definer and set search_path = public to avoid schema resolution errors
+
+**Task 14 -- Vercel environment variables**  
+- vercel env add NEXT_PUBLIC_SUPABASE_URL production  
+- vercel env add NEXT_PUBLIC_SUPABASE_ANON_KEY production  
+- vercel env add NEXT_PUBLIC_SITE_URL production  
+- Added env vars to local .env.local for dev
+
+**Task 15 -- Enable pgcrypto extension**  
+- Connected to Supabase's postgres database directly  
+- Ran CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;  
+- Recreated RPCs to use extensions.gen_salt('bf') and extensions.crypt(...) explicitly (not relying on search_path)
+
+#### Phase 6: Runtime Error Fixes
+
+**Task 16 -- Remove broken sharp import**
+- actions.ts had an unused import sharp from 'sharp' that crashed on serverless runtime  
+- Removed the import
+
+**Task 17 -- textField from useState to useRef**
+- Canvas object references shouldn't be state (triggers unnecessary re-renders, causes fabric to lose object identity)  
+- Changed to useRef<any>(null)
+
+**Task 18 -- Static fabric import**
+- Changed const fabric = dynamic(...) to import { fabric } from 'fabric'  
+- Needed @types/fabric for TypeScript  
+
+**Task 19 -- ESLint relaxation**
+- Added /* eslint-disable */ or relaxed rules for unused vars in callback params
+
+**Task 20 -- Canvas dimension constants**  
+- Using cw (canvas width) and ch (canvas height) consistently in calculations  
+- originX: 'center' and originY: 'middle' for correct positioning
+
+#### Phase 7: Bug Fixes
+
+**Task 21 -- Font scaling bug**
+- fontSize: fieldConfig.fontSize / sf where sf = imageSizeRef.current.width / cw  
+- Display font is scaled down to canvas size, but saved font_size in DB stores the full-resolution number  
+- Confirmed the round-trip: load -> fontSize / sf display -> save -> font_size = full font size
+
+**Task 22 -- Position offset bug**
+- Old code added + width/2 to fieldX calculation -- incorrect because originX: 'center' means obj.left is already the center  
+- Removed the + width/2 offset
+
+**Task 23 -- ClaimForm preview logic**
+- Canvas preview hidden until name is entered  
+- If passcode protected: preview stays hidden until passcode is verified  
+- Clean state transitions
+
+**Task 24 -- RSC serialization fix**
+- QrModal.onClose and PasscodeToggle.onToggle were being passed as function props from Server Components  
+- Made them optional (onClose?, onToggle?) with onClose?.() calls  
+- Stats page uses <form action={...}> instead of onClick handlers
+
+#### Phase 8: UI Redesign (Neon Brutalism)
+
+**Task 25 -- Apply theme across 19 files**  
+- tailwind.config.ts: colors (neon-green: '#00ff88', neon-pink: '#ff00aa', neon-bg: '#0a0a0f', neon-surface: '#12121a'), box shadows (neon-glow: '0 0 20px rgba(0,255,136,0.15)')  
+- globals.css: .neon-card (border-2, 0 rounded, bg-surface), .neon-input (border-2, bg-transparent, monospace), .neon-btn (uppercase, tracking-widest, monospace), .neon-label (uppercase, text-[10px], tracking-[2px])  
+- All pages: near-black background, 2px solid borders, zero border-radius, monospace utility labels, uppercase tracked headings, border-neon-border color, neon-green primary CTA, neon-pink accent
+
+#### Phase 9: Production Verification
+
+**Task 26 -- Visit every route, check HTTP 200**  
+- / -> 200, renders landing page  
+- /login -> 200, renders AuthForm  
+- /dashboard -> 200, renders certificate list  
+- /dashboard/new -> 200, renders editor  
+- /claim/{id} -> 200, renders claim form  
+- Vercel deployment logs: zero runtime errors  
+
+#### Phase 10: User-Requested Changes
+
+**Task 27 -- Font size max 120 to 1500px**  
+- FieldStylePanel.tsx: changed max="120" to max="1500", changed display label from 120 to 1500
+
+**Task 28 -- Drag-and-drop position not saving (final fix)**  
+- First attempt: Added object:modified listener + fieldPosRef ref + switched save functions to read from ref  
+- Second attempt (real fix): Changed imageSize.width -> imageSizeRef.current.width in updateFieldPosFromCanvas  
+- Root cause: Event handlers registered in useEffect([imagePath]) capture first render's closure. imageSize (state) was always {0,0} in that closure, causing the guard condition to return early. imageSizeRef (ref) is the same object across all renders, so always has the correct dimensions.
+
+---
+
+### 5. Architecture Diagram (Logical Flow)
+
+```
+Browser                          Server (Next.js)                  Supabase
+------                          ----------------                  --------
+                                    |                                |
+[Landing Page] --GET-->>      Server Component (RSC)                 |
+  (/)                           renders static HTML                 |
+                                    |                                |
+[Auth] --POST-->>              signUp/signIn (Server Action) --> Auth API
+                                    |                                |
+[Dashboard] --GET-->>          Server Component (RSC) --> SELECT * FROM certificates
+  (/dashboard)                    renders card list                  |
+                                    |                                |
+[Editor] --GET-->>              Server Component (RSC) --> SELECT single cert
+  (/dashboard/[id]/edit)          |                                |
+                              Client Component (CertificateEditor)  |
+                              |-- fabric.Canvas                    |
+                              |-- FieldStylePanel                  |
+                              |-- PasscodeToggle                   |
+                              |-- Save Draft --> updateCertificate (Server Action) --> UPDATE certificates
+                              +-- Publish    --> updateCertificate (Server Action) --> UPDATE status
+                                    |                                |
+[Claim] --GET-->>              Server Component (RSC) --> SELECT published cert
+  (/claim/[id])                   |                                |
+                              Client Component (ClaimForm)         |
+                              |-- Verify passcode --> verifyPasscode RPC --> extensions.crypt
+                              |-- Preview canvas                   |
+                              +-- Claim --> insertClaim (Server Action) --> INSERT certificate_claims
+                                    |                                |
+[Stats] --GET-->>              Server Component (RSC) --> SELECT cert + claims
+  (/dashboard/[id]/stats)         renders overview + claim list      |
+                              actions: delete/unpublish via         |
+                              Server Action <form>                  |
+```
+
+---
+
+### 6. Key Design Decisions and Why
+
+| Decision | Why |
+|----------|-----|
+| Server Components for pages, Client Components for interactivity | RSC can't handle canvas, drag-drop, event handlers. Server Components are faster for pure data fetching |
+| field_x/field_y as percentages (0-100) not pixels | Cert images are different resolutions. Percentages are resolution-independent |
+| Server actions for DB writes | Keeps auth logic server-side; no API routes needed |
+| originX: 'center' on text | Makes left the center of the text, simpler positioning math |
+| useRef for fabric objects | Objects are mutable, non-serializable. State would cause re-render loops and object identity loss |
+| imageSizeRef (ref) + imageSize (state) | Ref for reliable access from stale closures; state to trigger re-renders when dimensions change |
+| RLS policies instead of middleware | Database-enforced security; no way to bypass even if server action is called directly |
+| extensions.crypt/gen_salt with explicit schema | pgcrypto lives in extensions schema; implicit search_path resolution fails in RPCs |
+
+---
+
+### 7. Every Error Encountered and Resolution
+
+| Error | Cause | Fix |
+|-------|-------|-----|
+| sharp is not a function | Unused sharp import in server action | Removed the import |
+| Text field reference lost | useState re-created ref on each render | Switched to useRef |
+| Dynamic import error | const fabric = dynamic(...) with SSR issues | Static import { fabric } from 'fabric' |
+| RSC serialization error: Functions are not valid as a child of Client Component | Passing onClose={...} and onToggle={...} from RSC | Made props optional with ? |
+| gen_salt('bf') not found | search_path didn't include extensions schema | Used extensions.gen_salt('bf') |
+| crypt(...) not found | Same schema resolution issue | Used extensions.crypt(p_passcode, v_hash) |
+| Font size wrong on canvas | Display size = DB size / scale factor | Consistent fontSize / sf on display, fontSize on save |
+| Position offset wrong | Added canvas width/2 to position | Removed + width/2 -- originX: 'center' means left is center |
+| Drag position not saving | Stale closure on imageSize state | Used imageSizeRef.current instead |
+| imageSizeRef typo | Brain fart | Fixed spelling to imageSizeRef |
+
+---
+
+### 8. Git Commit History (Chronological)
+
+```
+cb0770a  Increase font size max from 120 to 1500px
+d697462  Fix drag-and-drop position not saving: add object:modified event, use ref for position at save time
+fa99b67  Fix position not saving: stale closure on imageSize state in updateFieldPosFromCanvas, use imageSizeRef.current instead
+```
+
+(Plus earlier commits from initial development that are not listed in the current log.)
+
+---
+
+### 9. Current File Tree (Relevant Source)
+
+```
+certificate-generator/
++-- src/
+|   +-- app/
+|   |   +-- globals.css                 <- Neon component classes
+|   |   +-- layout.tsx                  <- Root layout, Geist fonts, <html class="dark">
+|   |   +-- page.tsx                    <- Landing page (Server Component)
+|   |   +-- login/page.tsx              
+|   |   +-- dashboard/
+|   |   |   +-- page.tsx                <- Certificate list (Server Component)
+|   |   |   +-- new/page.tsx            <- New certificate (renders CertificateEditor isNew)
+|   |   |   +-- [id]/
+|   |   |       +-- edit/page.tsx       <- Edit certificate (Server Component -> CertificateEditor)
+|   |   |       +-- stats/page.tsx      <- Stats + claims (Server Component, no function props)
+|   |   +-- claim/
+|   |       +-- [id]/
+|   |           +-- page.tsx            <- Claim page (Server Component, fetches published cert)
+|   |           +-- ClaimForm.tsx       <- Claim form (Client Component, preview + submit)
+|   +-- components/
+|   |   +-- AuthForm.tsx                <- Sign up / Sign in (Client Component)
+|   |   +-- CertificateEditor.tsx       <- Main editor (Client Component, fabric.js)
+|   |   +-- CertificateCard.tsx         <- Dashboard card (Client Component)
+|   |   +-- FieldStylePanel.tsx         <- Font/layout controls (Client Component)
+|   |   +-- QrModal.tsx                 <- QR code modal (Client Component, onClose? optional)
+|   |   +-- PasscodeToggle.tsx          <- Passcode switch (Client Component, onToggle? optional)
+|   +-- lib/
+|       +-- actions.ts                  <- Server actions (updateCertificate, signUp, insertClaim, etc.)
+|       +-- supabase/
+|           +-- client.ts               <- Browser Supabase client
+|           +-- server.ts               <- Server Supabase client
++-- complete-schema.sql                 <- Full DB schema + RLS + RPCs
++-- supabase-migration.sql              <- Same schema (migration copy)
++-- tailwind.config.ts                  <- Neon color tokens, Brutalist shadows
++-- .env.local                          <- Supabase URL + anon key (local)
+```
