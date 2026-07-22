@@ -75,12 +75,11 @@ export default async function StatsPage({
 
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-4">
-            <QrModal
-              certificateId={cert.id}
-              passcode={cert.passcode_protected ? 'set' : undefined}
-              onClose={() => {}}
-              standalone
-            />
+          <QrModal
+            certificateId={cert.id}
+            passcode={cert.passcode_protected ? 'set' : undefined}
+            standalone
+          />
 
             <PasscodeToggle
               certificateId={cert.id}

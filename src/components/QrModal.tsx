@@ -6,7 +6,7 @@ import QRCode from 'qrcode'
 interface QrModalProps {
   certificateId: string
   passcode?: string
-  onClose: () => void
+  onClose?: () => void
   standalone?: boolean
 }
 
@@ -54,14 +54,14 @@ export default function QrModal({ certificateId, passcode, onClose, standalone }
         <h2 className="text-sm font-bold uppercase tracking-wider text-white">
           {standalone ? 'SHARE' : 'PUBLISHED'}
         </h2>
-        {!standalone && (
-          <button
-            onClick={onClose}
-            className="font-mono text-sm text-neon-muted hover:text-white transition-colors"
-          >
-            ✕
-          </button>
-        )}
+          {!standalone && (
+            <button
+              onClick={() => onClose?.()}
+              className="font-mono text-sm text-neon-muted hover:text-white transition-colors"
+            >
+              ✕
+            </button>
+          )}
       </div>
 
       <div className="mb-5 flex justify-center">
@@ -104,7 +104,7 @@ export default function QrModal({ certificateId, passcode, onClose, standalone }
 
       {!standalone && (
         <button
-          onClick={onClose}
+          onClick={() => onClose?.()}
           className="mt-4 w-full font-mono text-[11px] text-neon-muted hover:text-white transition-colors"
         >
           CLOSE
