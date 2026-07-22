@@ -120,11 +120,11 @@ export default function ClaimForm({
 
   return (
     <div className="flex flex-col items-center gap-6">
-      <div className="neo-panel-strong w-full max-w-xl rounded-[2rem] p-5 sm:p-6">
+      <div className="w-full max-w-md space-y-4">
         <div>
           <label
             htmlFor="name"
-            className="neo-label mb-2"
+            className="block text-sm font-medium text-gray-700"
           >
             Enter your full name
           </label>
@@ -135,7 +135,7 @@ export default function ClaimForm({
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. John Doe"
             maxLength={100}
-            className="neo-input"
+            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
           />
         </div>
 
@@ -143,7 +143,7 @@ export default function ClaimForm({
           <div>
             <label
               htmlFor="passcode"
-              className="neo-label mb-2"
+              className="block text-sm font-medium text-gray-700"
             >
               Enter the pass
             </label>
@@ -154,26 +154,26 @@ export default function ClaimForm({
                 value={passcode}
                 onChange={(e) => setPasscode(e.target.value)}
                 placeholder="Enter pass code"
-                className="neo-input flex-1"
+                className="block flex-1 rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               />
               <button
                 onClick={handleVerifyPass}
                 disabled={verifying || !passcode.trim()}
-                className="neo-button-primary px-4 py-2 text-sm disabled:opacity-50"
+                className="rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700 disabled:opacity-50"
               >
                 {verifying ? 'Checking...' : 'Verify'}
               </button>
             </div>
             {passError && (
-              <p className="mt-1 text-sm text-rose-300">{passError}</p>
+              <p className="mt-1 text-sm text-red-600">{passError}</p>
             )}
           </div>
         )}
 
         {canPreview && (
-          <div className="space-y-4 pt-4">
+          <div className="pt-4 space-y-4">
             <div
-              className="mx-auto overflow-hidden rounded-[1.5rem] border border-white/10 bg-slate-950 shadow-[0_24px_70px_rgba(0,0,0,0.45)]"
+              className="overflow-hidden rounded-lg border bg-white shadow-sm mx-auto"
               style={{ width: displayWidth, height: displayHeight }}
             >
               <canvas
@@ -188,14 +188,14 @@ export default function ClaimForm({
               <button
                 onClick={() => downloadAs('pdf')}
                 disabled={downloading}
-                className="neo-button-primary flex-1 px-4 py-2 text-sm disabled:opacity-50"
+                className="flex-1 rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700 disabled:opacity-50"
               >
                 {downloading ? 'Downloading...' : 'Download as PDF'}
               </button>
               <button
                 onClick={() => downloadAs('jpg')}
                 disabled={downloading}
-                className="neo-button-secondary flex-1 px-4 py-2 text-sm disabled:opacity-50"
+                className="flex-1 rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
               >
                 {downloading ? 'Downloading...' : 'Download as JPG'}
               </button>

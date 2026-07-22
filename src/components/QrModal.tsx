@@ -49,15 +49,15 @@ export default function QrModal({ certificateId, passcode, onClose, standalone }
   }
 
   const content = (
-    <div className="neo-panel-strong w-full rounded-[2rem] p-6 shadow-[0_30px_100px_rgba(0,0,0,0.7)]">
+    <div className="w-full rounded-lg border bg-white p-6 shadow-sm">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-black tracking-tight text-white">
+        <h2 className="text-lg font-bold">
           {standalone ? 'Share' : 'Certificate Published!'}
         </h2>
         {!standalone && (
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-white"
+            className="text-gray-400 hover:text-gray-600"
           >
             ✕
           </button>
@@ -71,29 +71,29 @@ export default function QrModal({ certificateId, passcode, onClose, standalone }
       <div className="space-y-2">
         <button
           onClick={downloadQr}
-          className="neo-button-primary w-full px-4 py-2 text-sm"
+          className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700"
         >
           Download QR Code
         </button>
         <button
           onClick={copyLink}
-          className="neo-button-secondary w-full px-4 py-2 text-sm"
+          className="w-full rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50"
         >
           Copy Link
         </button>
       </div>
 
       {passcode && (
-        <div className="mt-4 rounded-2xl border border-amber-300/20 bg-amber-300/10 p-3">
-          <p className="mb-2 text-sm font-semibold text-amber-100">
+        <div className="mt-4 rounded-md bg-yellow-50 p-3">
+          <p className="mb-2 text-sm font-medium text-yellow-800">
             Pass code is set
           </p>
-          <p className="mb-2 text-xs text-amber-200/80">
+          <p className="mb-2 text-xs text-yellow-700">
             Share the pass code separately from the QR/link for real protection.
           </p>
           <button
             onClick={copyPass}
-            className="neo-button-secondary w-full px-4 py-2 text-sm text-amber-50"
+            className="w-full rounded-md border border-yellow-300 px-4 py-2 text-sm text-yellow-800 hover:bg-yellow-100"
           >
             Copy Pass Code
           </button>
@@ -103,7 +103,7 @@ export default function QrModal({ certificateId, passcode, onClose, standalone }
       {!standalone && (
         <button
           onClick={onClose}
-          className="mt-3 w-full text-sm text-slate-400 hover:text-white"
+          className="mt-3 w-full text-sm text-gray-500 hover:text-gray-700"
         >
           Close
         </button>
@@ -114,7 +114,7 @@ export default function QrModal({ certificateId, passcode, onClose, standalone }
   if (standalone) return content
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 px-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       {content}
     </div>
   )

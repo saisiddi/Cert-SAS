@@ -38,12 +38,12 @@ export default async function StatsPage({
   const claimList = (claims || []) as unknown as ClaimRow[]
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="neo-panel-strong mb-8 rounded-[2rem] p-6 sm:p-8">
-        <p className="neo-kicker">Certificate analytics</p>
-        <h1 className="mt-2 text-3xl font-black tracking-tight text-white">{cert.title}</h1>
-        <p className="mt-3 text-sm text-slate-300">
-          Status: {cert.status} &middot; Created {new Date(cert.created_at).toLocaleDateString()}
+    <div className="mx-auto max-w-4xl px-4 py-8">
+      <div className="mb-8">
+        <h1 className="text-2xl font-bold">{cert.title}</h1>
+        <p className="text-sm text-gray-500">
+          Status: {cert.status} &middot; Created{' '}
+          {new Date(cert.created_at).toLocaleDateString()}
         </p>
       </div>
 
@@ -70,22 +70,22 @@ export default async function StatsPage({
         </div>
 
         <div>
-          <div className="neo-panel rounded-[1.75rem] p-4 sm:p-5">
-            <h2 className="mb-3 text-lg font-bold text-white">
+          <div className="rounded-lg border bg-white p-4 shadow-sm">
+            <h2 className="mb-3 text-lg font-semibold">
               Claims ({claimList.length})
             </h2>
             {claimList.length === 0 && (
-              <p className="text-sm text-slate-400">No claims yet.</p>
+              <p className="text-sm text-gray-500">No claims yet.</p>
             )}
             {claimList.length > 0 && (
               <div className="max-h-96 space-y-2 overflow-y-auto">
                 {claimList.map((claim) => (
                   <div
                     key={claim.id}
-                    className="rounded-2xl border border-white/10 bg-white/5 p-3 text-sm"
+                    className="rounded-md bg-gray-50 p-3 text-sm"
                   >
-                    <p className="font-semibold text-white">{claim.recipient_name}</p>
-                    <p className="text-xs text-slate-400">
+                    <p className="font-medium">{claim.recipient_name}</p>
+                    <p className="text-xs text-gray-500">
                       {new Date(claim.claimed_at).toLocaleString()}
                     </p>
                   </div>
