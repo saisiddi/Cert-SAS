@@ -21,9 +21,9 @@ export default async function CertificateCard({ certificate }: CertificateCardPr
           ? `/dashboard/${certificate.id}/edit`
           : `/dashboard/${certificate.id}/stats`
       }
-      className="group rounded-lg border bg-white p-4 shadow-sm transition hover:shadow-md"
+      className="neon-card group block transition-all duration-150 hover:shadow-brutal-green hover:border-neon-green/50"
     >
-      <div className="relative mb-3 aspect-[3/2] overflow-hidden rounded-md bg-gray-100">
+      <div className="relative aspect-[3/2] overflow-hidden bg-neon-surface">
         {publicUrl?.publicUrl && (
           <img
             src={publicUrl.publicUrl}
@@ -32,23 +32,25 @@ export default async function CertificateCard({ certificate }: CertificateCardPr
           />
         )}
         <span
-          className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-xs font-medium ${
+          className={`absolute right-2 top-2 border-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider font-mono ${
             certificate.status === 'published'
-              ? 'bg-green-100 text-green-700'
-              : 'bg-yellow-100 text-yellow-700'
+              ? 'border-neon-green/60 text-neon-green'
+              : 'border-neon-warning/60 text-neon-warning'
           }`}
         >
           {certificate.status}
         </span>
       </div>
 
-      <h3 className="font-semibold text-gray-900 group-hover:text-indigo-600">
-        {certificate.title}
-      </h3>
+      <div className="p-4">
+        <h3 className="text-sm font-bold text-white group-hover:text-neon-green transition-colors">
+          {certificate.title}
+        </h3>
 
-      <div className="mt-1 flex items-center justify-between text-xs text-gray-500">
-        <span>{new Date(certificate.created_at).toLocaleDateString()}</span>
-        <span>{claimCount} claim{claimCount !== 1 ? 's' : ''}</span>
+        <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-neon-muted">
+          <span>{new Date(certificate.created_at).toLocaleDateString()}</span>
+          <span>{claimCount} claim{claimCount !== 1 ? 's' : ''}</span>
+        </div>
       </div>
     </Link>
   )

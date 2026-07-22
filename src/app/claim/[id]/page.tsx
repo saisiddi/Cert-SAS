@@ -32,25 +32,36 @@ export default async function ClaimPage({
   const imageUrl = urlData.publicUrl
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="mb-2 text-2xl font-bold text-center">Get Your Certificate</h1>
-      <p className="mb-8 text-center text-gray-500">
-        {cert.title}
-      </p>
+    <div className="min-h-screen">
+      <header className="flex items-center justify-between border-b-2 border-neon-border px-6 py-4">
+        <span className="text-lg font-bold tracking-tight text-neon-green">CertSaS</span>
+      </header>
 
-      <ClaimForm
-        certificateId={cert.id}
-        imageUrl={imageUrl}
-        fieldX={cert.field_x}
-        fieldY={cert.field_y}
-        fontFamily={cert.font_family}
-        fontSize={cert.font_size}
-        fontColor={cert.font_color}
-        textAlign={cert.text_align as 'left' | 'center' | 'right'}
-        imageWidth={cert.image_width}
-        imageHeight={cert.image_height}
-        passcodeProtected={cert.passcode_protected}
-      />
+      <main className="mx-auto max-w-2xl px-4 py-10">
+        <div className="mb-10 text-center">
+          <div className="mb-3 inline-block border-2 border-neon-border px-3 py-1">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-neon-muted font-mono">
+              CERTIFICATE
+            </span>
+          </div>
+          <h1 className="text-4xl font-bold text-white">Get Your Certificate</h1>
+          <p className="mt-2 text-base text-neon-muted">{cert.title}</p>
+        </div>
+
+        <ClaimForm
+          certificateId={cert.id}
+          imageUrl={imageUrl}
+          fieldX={cert.field_x}
+          fieldY={cert.field_y}
+          fontFamily={cert.font_family}
+          fontSize={cert.font_size}
+          fontColor={cert.font_color}
+          textAlign={cert.text_align as 'left' | 'center' | 'right'}
+          imageWidth={cert.image_width}
+          imageHeight={cert.image_height}
+          passcodeProtected={cert.passcode_protected}
+        />
+      </main>
     </div>
   )
 }

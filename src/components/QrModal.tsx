@@ -17,7 +17,7 @@ export default function QrModal({ certificateId, passcode, onClose, standalone }
 
   useEffect(() => {
     if (canvasRef.current) {
-      QRCode.toCanvas(canvasRef.current, claimUrl, { width: 256 }, (err: any) => {
+      QRCode.toCanvas(canvasRef.current, claimUrl, { width: 256, color: { dark: '#ffffff', light: '#0a0a0f' } }, (err: any) => {
         if (err) console.error(err)
       })
     }
@@ -49,53 +49,55 @@ export default function QrModal({ certificateId, passcode, onClose, standalone }
   }
 
   const content = (
-    <div className="w-full rounded-lg border bg-white p-6 shadow-sm">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-bold">
-          {standalone ? 'Share' : 'Certificate Published!'}
+    <div className="neon-card-accent w-full max-w-sm p-6">
+      <div className="mb-5 flex items-center justify-between border-b-2 border-neon-border pb-3">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-white">
+          {standalone ? 'SHARE' : 'PUBLISHED'}
         </h2>
         {!standalone && (
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
+            className="font-mono text-sm text-neon-muted hover:text-white transition-colors"
           >
             ✕
           </button>
         )}
       </div>
 
-      <div className="mb-4 flex justify-center">
-        <canvas ref={canvasRef} />
+      <div className="mb-5 flex justify-center">
+        <div className="border-2 border-neon-border p-2 bg-neon-bg">
+          <canvas ref={canvasRef} />
+        </div>
       </div>
 
       <div className="space-y-2">
         <button
           onClick={downloadQr}
-          className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700"
+          className="neon-btn-primary w-full text-xs"
         >
-          Download QR Code
+          DOWNLOAD QR CODE
         </button>
         <button
           onClick={copyLink}
-          className="w-full rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50"
+          className="neon-btn-secondary w-full text-xs"
         >
-          Copy Link
+          COPY LINK
         </button>
       </div>
 
       {passcode && (
-        <div className="mt-4 rounded-md bg-yellow-50 p-3">
-          <p className="mb-2 text-sm font-medium text-yellow-800">
-            Pass code is set
+        <div className="mt-4 border-2 border-neon-warning/40 bg-neon-warning/5 p-3">
+          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-neon-warning">
+            Pass Code Set
           </p>
-          <p className="mb-2 text-xs text-yellow-700">
+          <p className="mb-3 text-[11px] text-neon-muted leading-relaxed">
             Share the pass code separately from the QR/link for real protection.
           </p>
           <button
             onClick={copyPass}
-            className="w-full rounded-md border border-yellow-300 px-4 py-2 text-sm text-yellow-800 hover:bg-yellow-100"
+            className="w-full border-2 border-neon-warning/40 px-4 py-2 text-xs font-bold uppercase tracking-wider text-neon-warning transition-all hover:bg-neon-warning/10"
           >
-            Copy Pass Code
+            COPY PASS CODE
           </button>
         </div>
       )}
@@ -103,9 +105,9 @@ export default function QrModal({ certificateId, passcode, onClose, standalone }
       {!standalone && (
         <button
           onClick={onClose}
-          className="mt-3 w-full text-sm text-gray-500 hover:text-gray-700"
+          className="mt-4 w-full font-mono text-[11px] text-neon-muted hover:text-white transition-colors"
         >
-          Close
+          CLOSE
         </button>
       )}
     </div>
@@ -114,7 +116,7 @@ export default function QrModal({ certificateId, passcode, onClose, standalone }
   if (standalone) return content
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neon-bg/80 backdrop-blur-sm">
       {content}
     </div>
   )

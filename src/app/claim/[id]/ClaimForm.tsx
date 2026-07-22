@@ -119,15 +119,10 @@ export default function ClaimForm({
   const displayHeight = displayWidth / aspectRatio
 
   return (
-    <div className="flex flex-col items-center gap-6">
-      <div className="w-full max-w-md space-y-4">
+    <div className="flex flex-col items-center gap-8">
+      <div className="w-full max-w-md space-y-5">
         <div>
-          <label
-            htmlFor="name"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Enter your full name
-          </label>
+          <label htmlFor="name" className="neon-label">Full Name</label>
           <input
             id="name"
             type="text"
@@ -135,18 +130,13 @@ export default function ClaimForm({
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. John Doe"
             maxLength={100}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="neon-input"
           />
         </div>
 
         {passcodeProtected && !passVerified && (
           <div>
-            <label
-              htmlFor="passcode"
-              className="block text-sm font-medium text-gray-700"
-            >
-              Enter the pass
-            </label>
+            <label htmlFor="passcode" className="neon-label">Pass Code</label>
             <div className="mt-1 flex gap-2">
               <input
                 id="passcode"
@@ -154,27 +144,29 @@ export default function ClaimForm({
                 value={passcode}
                 onChange={(e) => setPasscode(e.target.value)}
                 placeholder="Enter pass code"
-                className="block flex-1 rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="neon-input flex-1"
               />
               <button
                 onClick={handleVerifyPass}
                 disabled={verifying || !passcode.trim()}
-                className="rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="neon-btn-primary text-xs px-5"
               >
-                {verifying ? 'Checking...' : 'Verify'}
+                {verifying ? '...' : 'VERIFY'}
               </button>
             </div>
             {passError && (
-              <p className="mt-1 text-sm text-red-600">{passError}</p>
+              <div className="mt-2 border-2 border-neon-danger/40 bg-neon-danger/5 p-2">
+                <span className="font-mono text-[11px] text-neon-danger">{passError}</span>
+              </div>
             )}
           </div>
         )}
 
         {canPreview && (
-          <div className="pt-4 space-y-4">
+          <div className="pt-4 space-y-5">
             <div
-              className="overflow-hidden rounded-lg border bg-white shadow-sm mx-auto"
-              style={{ width: displayWidth, height: displayHeight }}
+              className="neon-card overflow-hidden mx-auto"
+              style={{ width: displayWidth, height: displayHeight, maxWidth: '100%' }}
             >
               <canvas
                 ref={canvasRef}
@@ -188,16 +180,16 @@ export default function ClaimForm({
               <button
                 onClick={() => downloadAs('pdf')}
                 disabled={downloading}
-                className="flex-1 rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="neon-btn-primary flex-1 text-xs"
               >
-                {downloading ? 'Downloading...' : 'Download as PDF'}
+                {downloading ? 'DOWNLOADING...' : 'PDF'}
               </button>
               <button
                 onClick={() => downloadAs('jpg')}
                 disabled={downloading}
-                className="flex-1 rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
+                className="neon-btn-secondary flex-1 text-xs"
               >
-                {downloading ? 'Downloading...' : 'Download as JPG'}
+                {downloading ? 'DOWNLOADING...' : 'JPG'}
               </button>
             </div>
           </div>

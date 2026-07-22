@@ -37,16 +37,26 @@ export default function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center">
-      <div className="w-full max-w-sm rounded-lg border bg-white p-8 shadow-sm">
-        <h1 className="mb-6 text-2xl font-bold">
-          {mode === 'login' ? 'Log in' : 'Sign up'}
-        </h1>
+    <div className="flex min-h-screen flex-col items-center justify-center px-4">
+      <div className="neon-card-accent w-full max-w-sm p-8">
+        <div className="mb-8 text-center">
+          <div className="mb-2 inline-block border-2 border-neon-green/50 px-3 py-1">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-neon-green">
+              {mode === 'login' ? 'AUTHENTICATION' : 'REGISTRATION'}
+            </span>
+          </div>
+          <h1 className="text-2xl font-bold text-white">
+            {mode === 'login' ? 'Welcome back' : 'Create account'}
+          </h1>
+          <p className="mt-1 text-sm text-neon-muted">
+            {mode === 'login' ? 'Log in to your CertSaS workspace' : 'Start generating certificates'}
+          </p>
+        </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           {mode === 'signup' && (
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="name" className="neon-label">
                 Name
               </label>
               <input
@@ -54,13 +64,14 @@ export default function AuthForm({ mode }: AuthFormProps) {
                 name="name"
                 type="text"
                 required
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="neon-input"
+                placeholder="Your name"
               />
             </div>
           )}
 
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="email" className="neon-label">
               Email
             </label>
             <input
@@ -68,12 +79,13 @@ export default function AuthForm({ mode }: AuthFormProps) {
               name="email"
               type="email"
               required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="neon-input"
+              placeholder="you@example.com"
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="password" className="neon-label">
               Password
             </label>
             <input
@@ -82,42 +94,45 @@ export default function AuthForm({ mode }: AuthFormProps) {
               type="password"
               required
               minLength={6}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="neon-input"
+              placeholder="Min. 6 characters"
             />
           </div>
 
           {error && (
-            <div className="rounded-md bg-red-50 p-3 text-sm text-red-600">
-              {error}
+            <div className="border-2 border-neon-danger/40 bg-neon-danger/5 p-3">
+              <p className="text-sm text-neon-danger font-mono">{error}</p>
             </div>
           )}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-md bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="neon-btn-primary w-full py-3 text-xs"
           >
-            {loading ? 'Please wait...' : mode === 'login' ? 'Log in' : 'Sign up'}
+            {loading ? 'PLEASE WAIT...' : mode === 'login' ? 'LOG IN' : 'SIGN UP'}
           </button>
         </form>
 
-        <p className="mt-4 text-center text-sm text-gray-600">
-          {mode === 'login' ? (
-            <>
-              Don&apos;t have an account?{' '}
-              <a href="/signup" className="text-indigo-600 hover:underline">
-                Sign up
-              </a>
-            </>
-          ) : (
-            <>
-              Already have an account?{' '}
-              <a href="/login" className="text-indigo-600 hover:underline">
-                Log in
-              </a>
-            </>
-          )}
-        </p>
+        <div className="mt-6 border-t-2 border-neon-border pt-4 text-center">
+          <p className="text-sm text-neon-muted">
+            {mode === 'login' ? (
+              <>
+                No account?{' '}
+                <a href="/signup" className="font-bold text-neon-cyan hover:underline">
+                  Sign up
+                </a>
+              </>
+            ) : (
+              <>
+                Already have one?{' '}
+                <a href="/login" className="font-bold text-neon-cyan hover:underline">
+                  Log in
+                </a>
+              </>
+            )}
+          </p>
+        </div>
       </div>
     </div>
   )

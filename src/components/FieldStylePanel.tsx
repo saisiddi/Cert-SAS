@@ -28,23 +28,23 @@ export default function FieldStylePanel({ config, onChange }: FieldStylePanelPro
   }
 
   return (
-    <div className="rounded-lg border bg-white p-4 shadow-sm">
-      <h3 className="mb-4 text-sm font-semibold text-gray-900">
-        Text Style
-      </h3>
+    <div className="neon-card-accent p-5">
+      <div className="mb-5 border-b-2 border-neon-border pb-2">
+        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-neon-muted font-mono">
+          TEXT STYLE
+        </span>
+      </div>
 
-      <div className="space-y-4">
+      <div className="space-y-5">
         <div>
-          <label className="block text-xs font-medium text-gray-700">
-            Font Family
-          </label>
+          <label className="neon-label">Font Family</label>
           <select
             value={config.fontFamily}
             onChange={(e) => update('fontFamily', e.target.value)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="neon-input cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20fill%3D%22%236b6b80%22%3E%3Cpath%20d%3D%22M2%204l4%204%204-4%22%2F%3E%3C%2Fsvg%3E')] bg-[length:12px] bg-[right_10px_center] bg-no-repeat pr-8"
           >
             {FONTS.map((f) => (
-              <option key={f} value={f}>
+              <option key={f} value={f} className="bg-neon-bg">
                 {f}
               </option>
             ))}
@@ -52,8 +52,8 @@ export default function FieldStylePanel({ config, onChange }: FieldStylePanelPro
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-gray-700">
-            Font Size: {config.fontSize}px
+          <label className="neon-label">
+            Size: {config.fontSize}px
           </label>
           <input
             type="range"
@@ -61,41 +61,41 @@ export default function FieldStylePanel({ config, onChange }: FieldStylePanelPro
             max="120"
             value={config.fontSize}
             onChange={(e) => update('fontSize', Number(e.target.value))}
-            className="mt-1 w-full"
+            className="mt-1 w-full accent-neon-green cursor-pointer"
           />
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-gray-700">
-            Font Color
-          </label>
-          <div className="mt-1 flex items-center gap-2">
-            <input
-              type="color"
-              value={config.fontColor}
-              onChange={(e) => update('fontColor', e.target.value)}
-              className="h-8 w-8 cursor-pointer rounded border"
-            />
-            <span className="text-xs text-gray-500">{config.fontColor}</span>
+          <div className="flex justify-between font-mono text-[10px] text-neon-muted mt-0.5">
+            <span>12</span>
+            <span>120</span>
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-gray-700">
-            Alignment
-          </label>
-          <div className="mt-1 flex gap-1">
+          <label className="neon-label">Color</label>
+          <div className="mt-1 flex items-center gap-3">
+            <input
+              type="color"
+              value={config.fontColor}
+              onChange={(e) => update('fontColor', e.target.value)}
+              className="h-9 w-9 cursor-pointer border-2 border-neon-border bg-transparent p-0.5"
+            />
+            <span className="font-mono text-xs text-neon-muted">{config.fontColor}</span>
+          </div>
+        </div>
+
+        <div>
+          <label className="neon-label">Alignment</label>
+          <div className="mt-1 grid grid-cols-3 gap-1">
             {(['left', 'center', 'right'] as const).map((align) => (
               <button
                 key={align}
                 onClick={() => update('textAlign', align)}
-                className={`flex-1 rounded px-2 py-1 text-xs font-medium ${
+                className={`border-2 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-all duration-150 ${
                   config.textAlign === align
-                    ? 'bg-indigo-100 text-indigo-700'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    ? 'border-neon-green text-neon-green neon-glow-green'
+                    : 'border-neon-border text-neon-muted hover:border-neon-border-strong hover:text-white'
                 }`}
               >
-                {align.charAt(0).toUpperCase() + align.slice(1)}
+                {align}
               </button>
             ))}
           </div>

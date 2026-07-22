@@ -24,9 +24,13 @@ export default function DeleteButton({ certificateId }: DeleteButtonProps) {
   }
 
   return (
-    <div className="rounded-lg border border-red-200 bg-white p-4 shadow-sm">
-      <h3 className="text-sm font-semibold text-red-700">Danger Zone</h3>
-      <p className="mb-3 text-xs text-gray-500">
+    <div className="neon-card border-2 border-neon-danger/30 p-5">
+      <div className="mb-1">
+        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-neon-danger font-mono">
+          DANGER ZONE
+        </span>
+      </div>
+      <p className="mb-4 text-xs text-neon-muted leading-relaxed">
         Delete this certificate and all its claims. This cannot be undone.
       </p>
       {confirming ? (
@@ -34,23 +38,23 @@ export default function DeleteButton({ certificateId }: DeleteButtonProps) {
           <button
             onClick={handleDelete}
             disabled={deleting}
-            className="rounded-md bg-red-600 px-3 py-1.5 text-xs text-white hover:bg-red-700 disabled:opacity-50"
+            className="neon-btn-danger flex-1 text-xs"
           >
-            {deleting ? 'Deleting...' : 'Confirm delete'}
+            {deleting ? 'DELETING...' : 'CONFIRM DELETE'}
           </button>
           <button
             onClick={() => setConfirming(false)}
-            className="rounded-md border border-gray-300 px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-50"
+            className="neon-btn-secondary flex-1 text-xs"
           >
-            Cancel
+            CANCEL
           </button>
         </div>
       ) : (
         <button
           onClick={() => setConfirming(true)}
-          className="rounded-md border border-red-300 px-3 py-1.5 text-xs text-red-600 hover:bg-red-50"
+          className="neon-btn-danger w-full text-xs"
         >
-          Delete certificate
+          DELETE CERTIFICATE
         </button>
       )}
     </div>

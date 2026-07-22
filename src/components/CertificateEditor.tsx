@@ -57,7 +57,7 @@ export default function CertificateEditor({
     const fCanvas = new fabric.Canvas(canvasElRef.current!, {
       width: 800,
       height: 600,
-      backgroundColor: '#f3f4f6',
+      backgroundColor: '#12121a',
       selection: false,
     })
     setCanvas(fCanvas)
@@ -294,17 +294,21 @@ export default function CertificateEditor({
   const currentCertId = certId || certificate?.id || ''
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">
-            {isNew ? 'New Certificate' : 'Edit Certificate'}
-          </h1>
+    <div className="min-h-screen">
+      <header className="flex items-center justify-between border-b-2 border-neon-border px-6 py-4">
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => router.push('/dashboard')}
+            className="font-mono text-xs text-neon-muted hover:text-white transition-colors"
+          >
+            ← BACK
+          </button>
+          <span className="text-lg font-bold tracking-tight text-neon-green">CertSaS</span>
         </div>
         <div className="flex items-center gap-3">
           {isNew ? (
-            <label className="cursor-pointer rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50">
-              Upload Image
+            <label className="neon-btn-secondary text-xs cursor-pointer">
+              UPLOAD IMAGE
               <input
                 type="file"
                 accept="image/png,image/jpeg"
@@ -316,62 +320,59 @@ export default function CertificateEditor({
           <button
             onClick={saveDraft}
             disabled={saving}
-            className="rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
+            className="neon-btn-secondary text-xs"
           >
-            {saving ? 'Saving...' : 'Save draft'}
+            {saving ? 'SAVING...' : 'SAVE DRAFT'}
           </button>
           <button
             onClick={publish}
             disabled={publishing}
-            className="rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="neon-btn-primary text-xs"
           >
-            {publishing ? 'Publishing...' : 'Publish'}
+            {publishing ? 'PUBLISHING...' : 'PUBLISH'}
           </button>
         </div>
-      </div>
+      </header>
 
-      {error && (
-        <div className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-600">
-          {error}
-        </div>
-      )}
-
-      <div className="flex gap-6">
-        <div className="flex-1">
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700">
-              Certificate Title
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Hack4Change 2026 Participation"
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-            />
+      <main className="mx-auto max-w-6xl px-4 py-8">
+        {error && (
+          <div className="mb-6 border-2 border-neon-danger/40 bg-neon-danger/5 p-3">
+            <span className="font-mono text-sm text-neon-danger">{error}</span>
           </div>
+        )}
 
-          <div className="overflow-hidden rounded-lg border bg-white shadow-sm">
-            <canvas ref={canvasElRef} />
-          </div>
-
-          {!imagePath && !isNew && certificate?.image_path ? null : null}
+        <div className="mb-6">
+          <label className="neon-label">Certificate Title</label>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Hack4Change 2026 Participation"
+            className="neon-input max-w-xl"
+          />
         </div>
 
-        <div className="w-72">
-          <FieldStylePanel config={fieldConfig} onChange={setFieldConfig} />
+        <div className="flex gap-6 flex-col lg:flex-row">
+          <div className="flex-1">
+            <div className="neon-card overflow-hidden">
+              <canvas ref={canvasElRef} />
+            </div>
+            {!imagePath && !isNew && certificate?.image_path ? null : null}
+          </div>
 
-          {currentCertId && (
-            <div className="mt-4">
+          <div className="w-full lg:w-72 space-y-4">
+            <FieldStylePanel config={fieldConfig} onChange={setFieldConfig} />
+
+            {currentCertId && (
               <PasscodeToggle
                 certificateId={currentCertId}
                 enabled={passcodeEnabled}
                 onToggle={setPasscodeEnabled}
               />
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </div>
+      </main>
 
       {showQr && (
         <QrModal

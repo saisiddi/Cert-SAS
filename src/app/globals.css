@@ -3,25 +3,106 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --neon-bg: #0a0a0f;
+  --neon-text: #ffffff;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  color: var(--neon-text);
+  background: var(--neon-bg);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
+::selection {
+  background: rgba(0, 255, 136, 0.3);
+  color: #ffffff;
+}
+
+@layer components {
+  .neon-input {
+    @apply w-full border-2 bg-transparent px-3 py-2 text-sm text-white outline-none transition-all duration-150;
+    border-color: #2a2a3f;
+  }
+  .neon-input:focus {
+    border-color: #00ff88;
+    box-shadow: 0 0 12px rgba(0, 255, 136, 0.1);
+  }
+  .neon-input::placeholder {
+    color: #6b6b80;
+  }
+
+  .neon-btn {
+    @apply inline-flex items-center justify-center border-2 px-4 py-2 text-sm font-bold uppercase tracking-widest transition-all duration-150 disabled:opacity-40;
+  }
+  .neon-btn-primary {
+    @apply neon-btn;
+    border-color: #00ff88;
+    color: #00ff88;
+  }
+  .neon-btn-primary:hover:not(:disabled) {
+    background: #00ff88;
+    color: #0a0a0f;
+    box-shadow: 0 0 24px rgba(0, 255, 136, 0.25);
+  }
+  .neon-btn-secondary {
+    @apply neon-btn;
+    border-color: #2a2a3f;
+    color: #ffffff;
+  }
+  .neon-btn-secondary:hover:not(:disabled) {
+    border-color: #6b6b80;
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .neon-btn-danger {
+    @apply neon-btn;
+    border-color: #ff3355;
+    color: #ff3355;
+  }
+  .neon-btn-danger:hover:not(:disabled) {
+    background: #ff3355;
+    color: #0a0a0f;
+    box-shadow: 0 0 24px rgba(255, 51, 85, 0.25);
+  }
+
+  .neon-card {
+    @apply border-2;
+    border-color: #1e1e2e;
+    background: #12121a;
+  }
+  .neon-card-accent {
+    @apply neon-card;
+    border-color: #2a2a3f;
+  }
+
+  .neon-label {
+    @apply block text-xs font-bold uppercase tracking-[0.15em] text-neon-muted mb-1.5;
+  }
+
+  .neon-glow-green {
+    box-shadow: 0 0 20px rgba(0, 255, 136, 0.12);
+  }
+  .neon-glow-pink {
+    box-shadow: 0 0 20px rgba(255, 0, 170, 0.12);
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #2a2a3f transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 4px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: #2a2a3f;
+    border-radius: 0;
   }
 }

@@ -21,47 +21,58 @@ export default async function DashboardPage() {
   const certList = (certificates || []) as unknown as (CertificateRow & { certificate_claims: { count: number }[] })[]
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <div className="mb-8 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">My Certificates</h1>
-          <p className="text-sm text-gray-500">
-            Logged in as {user?.email}
-          </p>
-        </div>
+    <div className="min-h-screen">
+      <header className="flex items-center justify-between border-b-2 border-neon-border px-6 py-4">
+        <Link href="/dashboard" className="text-lg font-bold tracking-tight text-neon-green">
+          CertSaS
+        </Link>
         <div className="flex items-center gap-4">
           <Link
             href="/dashboard/new"
-            className="rounded-md bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700"
+            className="neon-btn-primary text-xs"
           >
-            + Add certificate
+            + New
           </Link>
           <SignOutButton />
         </div>
-      </div>
+      </header>
 
-      {certList.length === 0 && (
-        <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 py-20">
-          <p className="mb-2 text-lg text-gray-500">No certificates yet</p>
-          <p className="mb-6 text-sm text-gray-400">
-            Create your first certificate to get started
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-white">My Certificates</h1>
+          <p className="mt-1 text-sm text-neon-muted font-mono">
+            {user?.email}
           </p>
-          <Link
-            href="/dashboard/new"
-            className="rounded-md bg-indigo-600 px-6 py-3 text-white hover:bg-indigo-700"
-          >
-            + Add certificate
-          </Link>
         </div>
-      )}
 
-      {certList.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {certList.map((cert) => (
-            <CertificateCard key={cert.id} certificate={cert} />
-          ))}
-        </div>
-      )}
+        {certList.length === 0 && (
+          <div className="neon-card flex flex-col items-center justify-center py-24">
+            <div className="mb-4 border-2 border-neon-border px-4 py-2">
+              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-neon-muted font-mono">
+                EMPTY
+              </span>
+            </div>
+            <p className="mb-1 text-lg text-white">No certificates yet</p>
+            <p className="mb-6 text-sm text-neon-muted">
+              Create your first certificate to get started
+            </p>
+            <Link
+              href="/dashboard/new"
+              className="neon-btn-primary px-6 py-3 text-xs"
+            >
+              + Add certificate
+            </Link>
+          </div>
+        )}
+
+        {certList.length > 0 && (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {certList.map((cert) => (
+              <CertificateCard key={cert.id} certificate={cert} />
+            ))}
+          </div>
+        )}
+      </main>
     </div>
   )
 }
