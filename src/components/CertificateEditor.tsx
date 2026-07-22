@@ -89,7 +89,7 @@ export default function CertificateEditor({
   }, [imagePath])
 
   function updateFieldPosFromCanvas(fCanvas: any) {
-    if (!textFieldRef.current || !imageSize.width || !imageSize.height) return
+    if (!textFieldRef.current || !imageSizeRef.current.width || !imageSizeRef.current.height) return
     const obj = fCanvas.getObjects().find((o: any) => o === textFieldRef.current)
     if (!obj) return
     const fieldX = ((obj.left || 0) / fCanvas.width!) * 100
