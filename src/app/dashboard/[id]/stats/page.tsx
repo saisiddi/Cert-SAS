@@ -84,7 +84,6 @@ export default async function StatsPage({
             <PasscodeToggle
               certificateId={cert.id}
               enabled={cert.passcode_protected}
-              onToggle={() => {}}
             />
 
             <DeleteButton certificateId={cert.id} />

@@ -6,7 +6,7 @@ import { setPasscode, removePasscode } from '@/lib/actions'
 interface PasscodeToggleProps {
   certificateId: string
   enabled: boolean
-  onToggle: (enabled: boolean) => void
+  onToggle?: (enabled: boolean) => void
 }
 
 export default function PasscodeToggle({
@@ -29,7 +29,7 @@ export default function PasscodeToggle({
     if (result.error) {
       setError(result.error)
     } else {
-      onToggle(true)
+      onToggle?.(true)
       setPasscodeState('')
     }
     setSaving(false)
@@ -42,7 +42,7 @@ export default function PasscodeToggle({
     if (result.error) {
       setError(result.error)
     } else {
-      onToggle(false)
+      onToggle?.(false)
     }
     setSaving(false)
   }
