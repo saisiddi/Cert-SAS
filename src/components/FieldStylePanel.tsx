@@ -28,20 +28,20 @@ export default function FieldStylePanel({ config, onChange }: FieldStylePanelPro
   }
 
   return (
-    <div className="rounded-lg border bg-white p-4 shadow-sm">
-      <h3 className="mb-4 text-sm font-semibold text-gray-900">
+    <div className="neo-panel rounded-[1.5rem] p-4 shadow-[0_24px_70px_rgba(0,0,0,0.35)]">
+      <h3 className="mb-4 text-sm font-bold uppercase tracking-[0.18em] text-white">
         Text Style
       </h3>
 
       <div className="space-y-4">
         <div>
-          <label className="block text-xs font-medium text-gray-700">
+          <label className="neo-label mb-2">
             Font Family
           </label>
           <select
             value={config.fontFamily}
             onChange={(e) => update('fontFamily', e.target.value)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="neo-select"
           >
             {FONTS.map((f) => (
               <option key={f} value={f}>
@@ -52,7 +52,7 @@ export default function FieldStylePanel({ config, onChange }: FieldStylePanelPro
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-gray-700">
+          <label className="neo-label mb-2">
             Font Size: {config.fontSize}px
           </label>
           <input
@@ -61,12 +61,12 @@ export default function FieldStylePanel({ config, onChange }: FieldStylePanelPro
             max="120"
             value={config.fontSize}
             onChange={(e) => update('fontSize', Number(e.target.value))}
-            className="mt-1 w-full"
+            className="mt-1 w-full accent-cyan-300"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-gray-700">
+          <label className="neo-label mb-2">
             Font Color
           </label>
           <div className="mt-1 flex items-center gap-2">
@@ -74,25 +74,25 @@ export default function FieldStylePanel({ config, onChange }: FieldStylePanelPro
               type="color"
               value={config.fontColor}
               onChange={(e) => update('fontColor', e.target.value)}
-              className="h-8 w-8 cursor-pointer rounded border"
+              className="h-10 w-10 cursor-pointer rounded-2xl border border-white/10 bg-transparent"
             />
-            <span className="text-xs text-gray-500">{config.fontColor}</span>
+            <span className="font-mono text-xs text-slate-400">{config.fontColor}</span>
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-gray-700">
+          <label className="neo-label mb-2">
             Alignment
           </label>
-          <div className="mt-1 flex gap-1">
+          <div className="mt-1 flex gap-2">
             {(['left', 'center', 'right'] as const).map((align) => (
               <button
                 key={align}
                 onClick={() => update('textAlign', align)}
-                className={`flex-1 rounded px-2 py-1 text-xs font-medium ${
+                className={`flex-1 rounded-full px-3 py-2 text-xs font-bold uppercase tracking-[0.18em] ${
                   config.textAlign === align
-                    ? 'bg-indigo-100 text-indigo-700'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    ? 'border border-cyan-300/30 bg-cyan-300/10 text-cyan-100'
+                    : 'border border-white/10 bg-white/5 text-slate-300 hover:border-cyan-300/30 hover:bg-cyan-300/5'
                 }`}
               >
                 {align.charAt(0).toUpperCase() + align.slice(1)}

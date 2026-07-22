@@ -21,42 +21,41 @@ export default async function DashboardPage() {
   const certList = (certificates || []) as unknown as (CertificateRow & { certificate_claims: { count: number }[] })[]
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <div className="mb-8 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">My Certificates</h1>
-          <p className="text-sm text-gray-500">
-            Logged in as {user?.email}
-          </p>
-        </div>
-        <div className="flex items-center gap-4">
-          <Link
-            href="/dashboard/new"
-            className="rounded-md bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700"
-          >
-            + Add certificate
-          </Link>
-          <SignOutButton />
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="neo-panel-strong mb-8 rounded-[2rem] p-6 sm:p-8">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="space-y-3">
+            <p className="neo-kicker">Workspace</p>
+            <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">
+              My Certificates
+            </h1>
+            <p className="max-w-2xl text-sm leading-6 text-slate-300">
+              Logged in as {user?.email}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href="/dashboard/new" className="neo-button-primary px-5 py-3 text-sm">
+              + Add certificate
+            </Link>
+            <SignOutButton />
+          </div>
         </div>
       </div>
 
       {certList.length === 0 && (
-        <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 py-20">
-          <p className="mb-2 text-lg text-gray-500">No certificates yet</p>
-          <p className="mb-6 text-sm text-gray-400">
-            Create your first certificate to get started
+        <div className="neo-panel flex flex-col items-center justify-center rounded-[2rem] border-dashed py-20 text-center">
+          <p className="text-lg font-semibold text-white">No certificates yet</p>
+          <p className="mt-2 max-w-md text-sm text-slate-400">
+            Create your first certificate to start publishing QR-ready downloads.
           </p>
-          <Link
-            href="/dashboard/new"
-            className="rounded-md bg-indigo-600 px-6 py-3 text-white hover:bg-indigo-700"
-          >
+          <Link href="/dashboard/new" className="neo-button-primary mt-6 px-6 py-3 text-white">
             + Add certificate
           </Link>
         </div>
       )}
 
       {certList.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {certList.map((cert) => (
             <CertificateCard key={cert.id} certificate={cert} />
           ))}

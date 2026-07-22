@@ -48,9 +48,9 @@ export default function PasscodeToggle({
   }
 
   return (
-    <div className="rounded-lg border bg-white p-4 shadow-sm">
+    <div className="neo-panel rounded-[1.5rem] p-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-gray-900">
+        <h3 className="text-sm font-bold uppercase tracking-[0.18em] text-white">
           Pass Protection
         </h3>
         <label className="relative inline-flex cursor-pointer items-center">
@@ -66,20 +66,20 @@ export default function PasscodeToggle({
 
       {enabled ? (
         <div className="mt-3">
-          <div className="rounded-md bg-green-50 p-2 text-xs text-green-700">
+          <div className="rounded-2xl border border-lime-300/20 bg-lime-300/10 p-3 text-xs text-lime-100">
             Pass protection is on
           </div>
           <button
             onClick={handleDisable}
             disabled={saving}
-            className="mt-2 w-full rounded-md border border-red-300 px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 disabled:opacity-50"
+            className="neo-button-danger mt-3 w-full px-3 py-2 text-xs disabled:opacity-50"
           >
             {saving ? 'Removing...' : 'Remove pass protection'}
           </button>
         </div>
       ) : (
         <div className="mt-3 space-y-2">
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-slate-400">
             Require a pass code to download this certificate.
           </p>
           <input
@@ -87,15 +87,15 @@ export default function PasscodeToggle({
             value={passcode}
             onChange={(e) => setPasscodeState(e.target.value)}
             placeholder="Set a pass code (min 4 chars)"
-            className="block w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="neo-input py-2 text-sm"
           />
           {error && (
-            <p className="text-xs text-red-600">{error}</p>
+            <p className="text-xs text-rose-300">{error}</p>
           )}
           <button
             onClick={handleEnable}
             disabled={saving}
-            className="w-full rounded-md bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="neo-button-primary w-full px-3 py-2 text-xs disabled:opacity-50"
           >
             {saving ? 'Saving...' : 'Enable pass protection'}
           </button>

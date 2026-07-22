@@ -32,11 +32,14 @@ export default async function ClaimPage({
   const imageUrl = urlData.publicUrl
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="mb-2 text-2xl font-bold text-center">Get Your Certificate</h1>
-      <p className="mb-8 text-center text-gray-500">
-        {cert.title}
-      </p>
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="neo-panel-strong mb-6 rounded-[2rem] p-6 text-center sm:p-8">
+        <p className="neo-kicker">Recipient portal</p>
+        <h1 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-4xl">
+          Get Your Certificate
+        </h1>
+        <p className="mt-3 text-sm text-slate-300 sm:text-base">{cert.title}</p>
+      </div>
 
       <ClaimForm
         certificateId={cert.id}
