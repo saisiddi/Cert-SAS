@@ -4,7 +4,7 @@
 -- Hashes the plaintext passcode before storing it.
 create or replace function public.set_certificate_passcode(
   p_certificate_id uuid,
-  p_passcode text
+  p_passcode textand i want u to 
 )
 returns void
 language plpgsql
