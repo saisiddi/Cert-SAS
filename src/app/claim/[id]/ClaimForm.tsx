@@ -39,13 +39,14 @@ export default function ClaimForm({
   const [verifying, setVerifying] = useState(false)
   const [downloading, setDownloading] = useState(false)
 
+  const canPreview = name.trim().length > 0 && (!passcodeProtected || passVerified)
 
   const renderPreview = useCallback(async (recipientName: string) => {
     if (!canvasRef.current || !imageUrl) return
     try {
       await renderCertificate({
         imageUrl,
-        name: recipientName || 'Your Name',
+        name: recipientName,
         fieldX,
         fieldY,
         fontFamily,
@@ -61,8 +62,10 @@ export default function ClaimForm({
   }, [imageUrl, fieldX, fieldY, fontFamily, fontSize, fontColor, textAlign, imageWidth, imageHeight])
 
   useEffect(() => {
-    renderPreview(name)
-  }, [name, renderPreview])
+    if (canPreview) {
+      renderPreview(name.trim())
+    }
+  }, [canPreview, name, renderPreview])
 
   async function handleVerifyPass() {
     setVerifying(true)
@@ -77,9 +80,7 @@ export default function ClaimForm({
   }
 
   function canDownload(): boolean {
-    if (!name.trim()) return false
-    if (passcodeProtected && !passVerified) return false
-    return true
+    return canPreview
   }
 
   async function downloadAs(type: 'pdf' | 'jpg') {
@@ -119,18 +120,6 @@ export default function ClaimForm({
 
   return (
     <div className="flex flex-col items-center gap-6">
-      <div
-        className="overflow-hidden rounded-lg border bg-white shadow-sm"
-        style={{ width: displayWidth, height: displayHeight }}
-      >
-        <canvas
-          ref={canvasRef}
-          width={imageWidth}
-          height={imageHeight}
-          style={{ width: displayWidth, height: displayHeight }}
-        />
-      </div>
-
       <div className="w-full max-w-md space-y-4">
         <div>
           <label
@@ -181,28 +170,38 @@ export default function ClaimForm({
           </div>
         )}
 
-        {passcodeProtected && passVerified && (
-          <div className="rounded-md bg-green-50 p-3 text-sm text-green-700">
-            Pass verified — downloads unlocked
+        {canPreview && (
+          <div className="pt-4 space-y-4">
+            <div
+              className="overflow-hidden rounded-lg border bg-white shadow-sm mx-auto"
+              style={{ width: displayWidth, height: displayHeight }}
+            >
+              <canvas
+                ref={canvasRef}
+                width={imageWidth}
+                height={imageHeight}
+                style={{ width: displayWidth, height: displayHeight }}
+              />
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => downloadAs('pdf')}
+                disabled={downloading}
+                className="flex-1 rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700 disabled:opacity-50"
+              >
+                {downloading ? 'Downloading...' : 'Download as PDF'}
+              </button>
+              <button
+                onClick={() => downloadAs('jpg')}
+                disabled={downloading}
+                className="flex-1 rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
+              >
+                {downloading ? 'Downloading...' : 'Download as JPG'}
+              </button>
+            </div>
           </div>
         )}
-
-        <div className="flex gap-3">
-          <button
-            onClick={() => downloadAs('pdf')}
-            disabled={!canDownload() || downloading}
-            className="flex-1 rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700 disabled:opacity-50"
-          >
-            {downloading ? 'Downloading...' : 'Download as PDF'}
-          </button>
-          <button
-            onClick={() => downloadAs('jpg')}
-            disabled={!canDownload() || downloading}
-            className="flex-1 rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
-          >
-            {downloading ? 'Downloading...' : 'Download as JPG'}
-          </button>
-        </div>
       </div>
     </div>
   )

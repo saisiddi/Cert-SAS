@@ -21,6 +21,8 @@ export default function CertificateEditor({
   const router = useRouter()
   const supabaseRef = useRef<any>(null)
   const canvasElRef = useRef<HTMLCanvasElement>(null)
+  const textFieldRef = useRef<any>(null)
+  const imageSizeRef = useRef({ width: 0, height: 0 })
 
   function getSupabase() {
     if (!supabaseRef.current) {
@@ -28,7 +30,6 @@ export default function CertificateEditor({
     }
     return supabaseRef.current
   }
-  const textFieldRef = useRef<any>(null)
   const [canvas, setCanvas] = useState<any>(null)
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 })
   const [title, setTitle] = useState(certificate?.title || '')
@@ -83,12 +84,10 @@ export default function CertificateEditor({
     if (!textFieldRef.current || !imageSize.width || !imageSize.height) return
     const obj = fCanvas.getObjects().find((o: any) => o === textFieldRef.current)
     if (!obj) return
-    const px = (obj.left || 0) + (obj.width || 0) / 2
-    const py = (obj.top || 0) + (obj.height || 0) / 2
     setFieldConfig((prev) => ({
       ...prev,
-      fieldX: (px / fCanvas.width!) * 100,
-      fieldY: (py / fCanvas.height!) * 100,
+      fieldX: ((obj.left || 0) / fCanvas.width!) * 100,
+      fieldY: ((obj.top || 0) / fCanvas.height!) * 100,
     }))
   }
 
@@ -101,6 +100,7 @@ export default function CertificateEditor({
       const scale = Math.min(maxW / imgEl.width, maxH / imgEl.height, 1)
       const w = imgEl.width * scale
       const h = imgEl.height * scale
+      imageSizeRef.current = { width: imgEl.width, height: imgEl.height }
       setImageSize({ width: imgEl.width, height: imgEl.height })
       fCanvas.setWidth(w)
       fCanvas.setHeight(h)
@@ -155,11 +155,12 @@ export default function CertificateEditor({
   }
 
   function addTextField(fCanvas: any, cw: number, ch: number) {
+    const sf = imageSizeRef.current.width / cw || 1
     const text = new fabric.IText('Recipient Name', {
       left: (fieldConfig.fieldX / 100) * cw,
       top: (fieldConfig.fieldY / 100) * ch,
       fontFamily: fieldConfig.fontFamily,
-      fontSize: fieldConfig.fontSize,
+      fontSize: fieldConfig.fontSize / sf,
       fill: fieldConfig.fontColor,
       textAlign: 'center',
       originX: 'center',
@@ -172,12 +173,13 @@ export default function CertificateEditor({
   }
 
   useEffect(() => {
-    if (!canvas || !textFieldRef.current) return
+    if (!canvas || !textFieldRef.current || !imageSizeRef.current.width) return
     const obj = canvas.getObjects().find((o: any) => o === textFieldRef.current)
     if (!obj) return
+    const sf = imageSizeRef.current.width / canvas.width!
     obj.set({
       fontFamily: fieldConfig.fontFamily,
-      fontSize: fieldConfig.fontSize,
+      fontSize: fieldConfig.fontSize / sf,
       fill: fieldConfig.fontColor,
       textAlign: fieldConfig.textAlign,
     })

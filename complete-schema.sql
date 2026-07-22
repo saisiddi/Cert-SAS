@@ -191,7 +191,7 @@ begin
     return false;
   end if;
 
-  return v_hash = crypt(p_passcode, v_hash);
+  return v_hash = extensions.crypt(p_passcode, v_hash);
 end;
 $$;
 
@@ -209,9 +209,9 @@ set search_path = public
 as $$
 begin
   insert into public.certificate_passcodes (certificate_id, passcode_hash)
-  values (p_certificate_id, crypt(p_passcode, gen_salt('bf')))
+  values (p_certificate_id, extensions.crypt(p_passcode, extensions.gen_salt('bf')))
   on conflict (certificate_id)
-  do update set passcode_hash = crypt(p_passcode, gen_salt('bf')), updated_at = now();
+  do update set passcode_hash = extensions.crypt(p_passcode, extensions.gen_salt('bf')), updated_at = now();
 end;
 $$;
 
