@@ -40,6 +40,8 @@ export default function CertificateEditor({
   const [showQr, setShowQr] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const fieldPosRef = useRef({ fieldX: certificate?.field_x ?? 50, fieldY: certificate?.field_y ?? 50 })
+
   const [fieldConfig, setFieldConfig] = useState({
     fieldX: certificate?.field_x ?? 50,
     fieldY: certificate?.field_y ?? 50,
@@ -75,6 +77,12 @@ export default function CertificateEditor({
       }
     })
 
+    fCanvas.on('object:modified', (e: any) => {
+      if (e.target === textFieldRef.current) {
+        updateFieldPosFromCanvas(fCanvas)
+      }
+    })
+
     return () => {
       fCanvas.dispose()
     }
@@ -84,11 +92,10 @@ export default function CertificateEditor({
     if (!textFieldRef.current || !imageSize.width || !imageSize.height) return
     const obj = fCanvas.getObjects().find((o: any) => o === textFieldRef.current)
     if (!obj) return
-    setFieldConfig((prev) => ({
-      ...prev,
-      fieldX: ((obj.left || 0) / fCanvas.width!) * 100,
-      fieldY: ((obj.top || 0) / fCanvas.height!) * 100,
-    }))
+    const fieldX = ((obj.left || 0) / fCanvas.width!) * 100
+    const fieldY = ((obj.top || 0) / fCanvas.height!) * 100
+    fieldPosRef.current = { fieldX, fieldY }
+    setFieldConfig((prev) => ({ ...prev, fieldX, fieldY }))
   }
 
   function loadBackgroundImage(fCanvas: any, url: string) {
@@ -213,8 +220,8 @@ export default function CertificateEditor({
           image_path: imagePath,
           image_width: imageSize.width || 1200,
           image_height: imageSize.height || 800,
-          field_x: fieldConfig.fieldX,
-          field_y: fieldConfig.fieldY,
+          field_x: fieldPosRef.current.fieldX,
+          field_y: fieldPosRef.current.fieldY,
           font_family: fieldConfig.fontFamily,
           font_size: fieldConfig.fontSize,
           font_color: fieldConfig.fontColor,
@@ -233,8 +240,8 @@ export default function CertificateEditor({
     } else {
       const result = await updateCertificate(certId, {
         title,
-        field_x: fieldConfig.fieldX,
-        field_y: fieldConfig.fieldY,
+        field_x: fieldPosRef.current.fieldX,
+        field_y: fieldPosRef.current.fieldY,
         font_family: fieldConfig.fontFamily,
         font_size: fieldConfig.fontSize,
         font_color: fieldConfig.fontColor,
@@ -272,8 +279,8 @@ export default function CertificateEditor({
     const result = await updateCertificate(id, {
       status: 'published',
       title,
-      field_x: fieldConfig.fieldX,
-      field_y: fieldConfig.fieldY,
+      field_x: fieldPosRef.current.fieldX,
+      field_y: fieldPosRef.current.fieldY,
       font_family: fieldConfig.fontFamily,
       font_size: fieldConfig.fontSize,
       font_color: fieldConfig.fontColor,
