@@ -58,14 +58,14 @@ export default function FieldStylePanel({ config, onChange }: FieldStylePanelPro
           <input
             type="range"
             min="12"
-            max="120"
+            max="1500"
             value={config.fontSize}
             onChange={(e) => update('fontSize', Number(e.target.value))}
             className="mt-1 w-full accent-neon-green cursor-pointer"
           />
           <div className="flex justify-between font-mono text-[10px] text-neon-muted mt-0.5">
             <span>12</span>
-            <span>120</span>
+            <span>1500</span>
           </div>
         </div>
 
