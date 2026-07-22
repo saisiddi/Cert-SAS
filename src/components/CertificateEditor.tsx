@@ -19,8 +19,15 @@ export default function CertificateEditor({
   isNew,
 }: CertificateEditorProps) {
   const router = useRouter()
-  const supabase = createClient()
+  const supabaseRef = useRef<any>(null)
   const canvasElRef = useRef<HTMLCanvasElement>(null)
+
+  function getSupabase() {
+    if (!supabaseRef.current) {
+      supabaseRef.current = createClient()
+    }
+    return supabaseRef.current
+  }
   const textFieldRef = useRef<any>(null)
   const [canvas, setCanvas] = useState<any>(null)
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 })
@@ -55,7 +62,7 @@ export default function CertificateEditor({
     setCanvas(fCanvas)
 
     if (imagePath) {
-      const { data: urlData } = supabase.storage
+      const { data: urlData } = getSupabase().storage
         .from('certificate-templates')
         .getPublicUrl(imagePath)
       loadBackgroundImage(fCanvas, urlData.publicUrl)
@@ -121,13 +128,13 @@ export default function CertificateEditor({
 
     const {
       data: { user },
-    } = await supabase.auth.getUser()
+    } = await getSupabase().auth.getUser()
     if (!user) return
 
     const ext = file.name.split('.').pop() || 'png'
     const filePath = `${user.id}/${crypto.randomUUID()}.${ext}`
 
-    const { error: uploadError } = await supabase.storage
+    const { error: uploadError } = await getSupabase().storage
       .from('certificate-templates')
       .upload(filePath, file)
 
@@ -137,7 +144,7 @@ export default function CertificateEditor({
     }
 
     setImagePath(filePath)
-    const { data: urlData } = supabase.storage
+    const { data: urlData } = getSupabase().storage
       .from('certificate-templates')
       .getPublicUrl(filePath)
 
@@ -189,14 +196,14 @@ export default function CertificateEditor({
     if (isNew) {
       const {
         data: { user },
-      } = await supabase.auth.getUser()
+      } = await getSupabase().auth.getUser()
       if (!user) {
         setError('Not authenticated')
         setSaving(false)
         return
       }
 
-      const { data, error: createError } = await (supabase as any)
+      const { data, error: createError } = await (getSupabase() as any)
         .from('certificates')
         .insert({
           owner_id: user.id,
