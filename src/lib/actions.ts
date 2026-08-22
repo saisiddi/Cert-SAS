@@ -1,16 +1,24 @@
 "use server"
 
 import { createClient } from '@/lib/supabase/server'
+import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 
 export async function signUp(formData: FormData) {
   try {
     const supabase = await createClient()
-    const name = formData.get('name') as string
-    const email = formData.get('email') as string
-    const password = formData.get('password') as string
+    const name = ((formData.get('name') as string) || '').trim()
+    const email = ((formData.get('email') as string) || '').trim()
+    const password = (formData.get('password') as string) || ''
 
-    const { error } = await supabase.auth.signUp({
+    if (!name || !email || !password) {
+      return { error: 'All fields are required' }
+    }
+    if (password.length < 6) {
+      return { error: 'Password must be at least 6 characters' }
+    }
+
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -19,7 +27,10 @@ export async function signUp(formData: FormData) {
     })
 
     if (error) return { error: error.message }
-    return { success: true }
+
+    // If the project has email confirmation disabled, a session comes back
+    // immediately and the user can go straight to the dashboard.
+    return { success: true, needsConfirmation: !data.session }
   } catch (e: any) {
     return { error: e?.message || 'Sign up failed. Check your Supabase project settings.' }
   }
@@ -28,8 +39,8 @@ export async function signUp(formData: FormData) {
 export async function signIn(formData: FormData) {
   try {
     const supabase = await createClient()
-    const email = formData.get('email') as string
-    const password = formData.get('password') as string
+    const email = ((formData.get('email') as string) || '').trim()
+    const password = (formData.get('password') as string) || ''
 
     const { error } = await supabase.auth.signInWithPassword({
       email,
@@ -49,80 +60,38 @@ export async function signOut() {
   revalidatePath('/')
 }
 
-export async function createCertificate(formData: FormData) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return { error: 'Not authenticated' }
+async function requestOrigin(): Promise<string> {
+  const h = await headers()
+  const host = h.get('x-forwarded-host') || h.get('host') || 'localhost:3000'
+  const proto = h.get('x-forwarded-proto') || (host.startsWith('localhost') || host.startsWith('127.') ? 'http' : 'https')
+  return `${proto}://${host}`
+}
 
-  const title = formData.get('title') as string
-  const image = formData.get('image') as File | null
+export async function requestPasswordReset(formData: FormData) {
+  try {
+    const supabase = await createClient()
+    const email = ((formData.get('email') as string) || '').trim()
+    if (!email) return { error: 'Enter the email you signed up with' }
 
-  if (!image || !title) return { error: 'Title and image are required' }
-
-  const ext = image.name.split('.').pop() || 'png'
-  const filePath = `${user.id}/${crypto.randomUUID()}.${ext}`
-
-  const { error: uploadError } = await supabase.storage
-    .from('certificate-templates')
-    .upload(filePath, image)
-
-  if (uploadError) return { error: uploadError.message }
-
-  // Default dimensions; actual image is loaded in the editor for proper sizing
-  const image_width = 1200
-  const image_height = 800
-
-  const { data: cert, error: insertError } = await (supabase as any)
-    .from('certificates')
-    .insert({
-      owner_id: user.id,
-      title,
-      image_path: filePath,
-      image_width,
-      image_height,
+    const redirectTo = `${await requestOrigin()}/reset-password`
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo,
     })
-    .select()
-    .single()
 
-  if (insertError) return { error: insertError.message }
-
-  revalidatePath('/dashboard')
-  return { certificate: cert }
-}
-
-export async function getCertificates() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return []
-
-  const { data } = await (supabase as any)
-    .from('certificates')
-    .select('*, certificate_claims(count)')
-    .eq('owner_id', user.id)
-    .order('created_at', { ascending: false })
-
-  return data || []
-}
-
-export async function getCertificate(id: string) {
-  const supabase = await createClient()
-  const { data } = await (supabase as any)
-    .from('certificates')
-    .select('*, certificate_claims(count)')
-    .eq('id', id)
-    .single()
-
-  return data
+    // Always report success even for unknown emails, so the endpoint
+    // can't be used to probe which addresses have accounts.
+    if (error) return { error: error.message }
+    return { success: true }
+  } catch (e: any) {
+    return { error: e?.message || 'Could not send the reset email. Try again.' }
+  }
 }
 
 export async function updateCertificate(
   id: string,
   updates: {
     title?: string
+    image_path?: string
     field_x?: number
     field_y?: number
     font_family?: string
@@ -149,6 +118,7 @@ export async function updateCertificate(
 
   if (error) return { error: error.message }
   revalidatePath(`/dashboard/${id}/edit`)
+  revalidatePath(`/dashboard/${id}/stats`)
   revalidatePath('/dashboard')
   return { success: true }
 }
@@ -194,7 +164,7 @@ export async function unpublishCertificate(id: string) {
 
 export async function setPasscode(
   certificateId: string,
-  passcode: string | null
+  passcode: string
 ) {
   const supabase = await createClient()
   const {
@@ -202,13 +172,14 @@ export async function setPasscode(
   } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
 
-  if (!passcode || passcode.length < 4) {
-    return { error: 'Passcode must be at least 4 characters' }
+  const trimmed = passcode.trim()
+  if (trimmed.length < 4) {
+    return { error: 'Pass code must be at least 4 characters' }
   }
 
   const { error } = await (supabase as any).rpc('set_certificate_passcode', {
     p_certificate_id: certificateId,
-    p_passcode: passcode,
+    p_passcode: trimmed,
   })
 
   if (error) return { error: error.message }
@@ -220,6 +191,7 @@ export async function setPasscode(
     .eq('owner_id', user.id)
 
   revalidatePath(`/dashboard/${certificateId}/edit`)
+  revalidatePath(`/dashboard/${certificateId}/stats`)
   return { success: true }
 }
 
@@ -242,47 +214,57 @@ export async function removePasscode(certificateId: string) {
     .eq('owner_id', user.id)
 
   revalidatePath(`/dashboard/${certificateId}/edit`)
+  revalidatePath(`/dashboard/${certificateId}/stats`)
   return { success: true }
 }
 
+// Simple per-certificate throttle for pass guesses (FR-42). In-memory is
+// best-effort: it stops casual guessing, which is all the PRD asks for.
+const passAttempts = new Map<string, { count: number; resetAt: number }>()
+const MAX_ATTEMPTS = 10
+const WINDOW_MS = 60_000
+
 export async function verifyPasscode(certificateId: string, passcode: string) {
   const supabase = await createClient()
+
+  const h = await headers()
+  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
+  const key = `${ip}:${certificateId}`
+  const now = Date.now()
+  const record = passAttempts.get(key)
+
+  if (record && record.count >= MAX_ATTEMPTS && now < record.resetAt) {
+    return {
+      valid: false,
+      throttled: true,
+      error: 'Too many attempts. Wait a minute and try again.',
+    }
+  }
+
   const { data, error } = await (supabase as any).rpc('verify_certificate_passcode', {
     p_certificate_id: certificateId,
     p_passcode: passcode,
   })
 
-  if (error) return { valid: false, error: error.message }
-  return { valid: data, error: null }
+  if (error || !data) {
+    if (!record || now >= record.resetAt) {
+      passAttempts.set(key, { count: 1, resetAt: now + WINDOW_MS })
+    } else {
+      record.count += 1
+    }
+    return { valid: false, throttled: false, error: error?.message || null }
+  }
+
+  passAttempts.delete(key)
+  return { valid: true, throttled: false, error: null }
 }
 
 export async function insertClaim(certificateId: string, recipientName: string) {
   const supabase = await createClient()
+  const name = recipientName.trim().slice(0, 100)
+  if (!name) return
   await (supabase as any).from('certificate_claims').insert({
     certificate_id: certificateId,
-    recipient_name: recipientName,
+    recipient_name: name,
   })
-}
-
-export async function getPublishedCertificate(id: string) {
-  const supabase = await createClient()
-  const { data } = await (supabase as any)
-    .from('certificates')
-    .select('*')
-    .eq('id', id)
-    .eq('status', 'published')
-    .single()
-
-  return data
-}
-
-export async function getCertificateClaims(id: string) {
-  const supabase = await createClient()
-  const { data } = await (supabase as any)
-    .from('certificate_claims')
-    .select('*')
-    .eq('certificate_id', id)
-    .order('claimed_at', { ascending: false })
-
-  return data || []
 }

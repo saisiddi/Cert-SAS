@@ -41,6 +41,13 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(url)
     }
 
+    // Logged-in users don't need the marketing page.
+    if (request.nextUrl.pathname === '/' && user) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/dashboard'
+      return NextResponse.redirect(url)
+    }
+
     if (isAuthRoute && user) {
       const url = request.nextUrl.clone()
       url.pathname = '/dashboard'

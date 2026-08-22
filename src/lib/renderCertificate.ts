@@ -14,7 +14,33 @@ export interface RenderOptions {
   canvas: HTMLCanvasElement
 }
 
-export function renderCertificate({
+// Cache decoded template images so the live preview doesn't re-fetch/re-decode
+// the full-resolution bitmap on every keystroke.
+const imageCache = new Map<string, HTMLImageElement>()
+
+function loadImage(url: string): Promise<HTMLImageElement> {
+  const cached = imageCache.get(url)
+  if (cached) return Promise.resolve(cached)
+
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => {
+      imageCache.set(url, img)
+      resolve(img)
+    }
+    img.onerror = () => reject(new Error('Failed to load image'))
+    img.src = url
+  })
+}
+
+// CSS font shorthand requires quoting family names that contain spaces.
+function fontString(size: number, family: string): string {
+  const quoted = family.includes(' ') ? `"${family}"` : family
+  return `${size}px ${quoted}`
+}
+
+export async function renderCertificate({
   imageUrl,
   name,
   fieldX,
@@ -27,46 +53,28 @@ export function renderCertificate({
   imageHeight,
   canvas,
 }: RenderOptions): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const ctx = canvas.getContext('2d')
-    if (!ctx) {
-      reject(new Error('Could not get canvas context'))
-      return
-    }
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Could not get canvas context')
 
-    canvas.width = imageWidth
-    canvas.height = imageHeight
+  const img = await loadImage(imageUrl)
 
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
+  // Setting width/height also clears the canvas, no explicit clear needed.
+  canvas.width = imageWidth
+  canvas.height = imageHeight
 
-    img.onload = () => {
-      ctx.drawImage(img, 0, 0, imageWidth, imageHeight)
+  ctx.drawImage(img, 0, 0, imageWidth, imageHeight)
 
-      const x = (fieldX / 100) * imageWidth
-      const y = (fieldY / 100) * imageHeight
+  const trimmed = name.trim()
+  if (!trimmed) return
 
-      ctx.textAlign = textAlign
-      ctx.textBaseline = 'middle'
-      ctx.font = `${fontSize}px ${fontFamily}`
-      ctx.fillStyle = fontColor
+  const x = (fieldX / 100) * imageWidth
+  const y = (fieldY / 100) * imageHeight
 
-      let renderX = x
-      if (textAlign === 'center') renderX = x
-      else if (textAlign === 'left') renderX = x
-      else if (textAlign === 'right') renderX = x
-
-      ctx.fillText(name, renderX, y)
-      resolve()
-    }
-
-    img.onerror = () => reject(new Error('Failed to load image'))
-    img.src = imageUrl
-  })
-}
-
-export function canvasToBlob(canvas: HTMLCanvasElement, type: string): Promise<Blob | null> {
-  return new Promise((resolve) => {
-    canvas.toBlob((blob) => resolve(blob), type, 1)
-  })
+  // textAlign uses the same anchor semantics as the Fabric.js editor
+  // (originX left/center/right), so the preview matches the download 1:1.
+  ctx.textAlign = textAlign
+  ctx.textBaseline = 'middle'
+  ctx.font = fontString(fontSize, fontFamily)
+  ctx.fillStyle = fontColor
+  ctx.fillText(trimmed, x, y)
 }

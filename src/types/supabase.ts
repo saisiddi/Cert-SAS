@@ -106,7 +106,13 @@ export interface Database {
         }
         Returns: boolean
       }
-
+      set_certificate_passcode: {
+        Args: {
+          p_certificate_id: string
+          p_passcode: string
+        }
+        Returns: void
+      }
     }
     Enums: {}
   }

@@ -1,9 +1,11 @@
 import { createClient } from '@/lib/supabase/server'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import CertificateEditor from '@/components/CertificateEditor'
 import type { Database } from '@/types/supabase'
 
 type CertificateRow = Database['public']['Tables']['certificates']['Row']
+
+export const dynamic = 'force-dynamic'
 
 export default async function EditCertificatePage({
   params,
@@ -15,11 +17,13 @@ export default async function EditCertificatePage({
     data: { user },
   } = await supabase.auth.getUser()
 
+  if (!user) redirect('/login')
+
   const { data: certificate } = await supabase
     .from('certificates')
     .select('*')
     .eq('id', params.id)
-    .eq('owner_id', user!.id)
+    .eq('owner_id', user.id)
     .single()
 
   if (!certificate) notFound()

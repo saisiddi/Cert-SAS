@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
+import Link from 'next/link'
 import ClaimForm from './ClaimForm'
 import type { Database } from '@/types/supabase'
 
@@ -29,30 +30,38 @@ export default async function ClaimPage({
     .from('certificate-templates')
     .getPublicUrl(cert.image_path)
 
-  const imageUrl = urlData.publicUrl
-
   return (
-    <div className="min-h-screen">
-      <header className="flex items-center justify-between border-b-2 border-neon-border px-6 py-4">
-        <span className="text-lg font-bold tracking-tight text-neon-green">CertSaS</span>
+    <div className="dots-bg relative flex min-h-screen flex-col bg-paper">
+      <header className="sticky top-0 z-40 border-b-2 border-black bg-brand">
+        <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-6">
+          <Link href="/" className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-brut border-2 border-black bg-black">
+              <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5 text-brand" aria-hidden="true">
+                <path d="M13 2L4.5 13.5H11L9.5 22 19.5 9.5H13L13 2z" />
+              </svg>
+            </span>
+            <span className="font-display text-2xl font-extrabold tracking-tighter">CertSaS</span>
+          </Link>
+          <span className="badge hidden bg-white sm:inline-flex">No account needed</span>
+        </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 py-10">
+      <main className="relative mx-auto w-full max-w-3xl flex-1 px-4 py-12 sm:px-6">
         <div className="mb-10 text-center">
-          <div className="mb-3 inline-block border-2 border-neon-border px-3 py-1">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-neon-muted font-mono">
-              CERTIFICATE
-            </span>
-          </div>
-          <h1 className="text-4xl font-bold text-white">Get Your Certificate</h1>
-          <p className="mt-2 text-base text-neon-muted">{cert.title}</p>
+          <h1 className="font-display text-4xl font-extrabold tracking-tighter sm:text-5xl">
+            Claim your <span className="text-outline">certificate</span>
+          </h1>
+          <p className="mt-3 font-sans text-base font-bold">{cert.title}</p>
+          <p className="mt-1 font-sans text-sm font-medium text-mute">
+            Type your name — it renders live on the certificate.
+          </p>
         </div>
 
         <ClaimForm
           certificateId={cert.id}
-          imageUrl={imageUrl}
-          fieldX={cert.field_x}
-          fieldY={cert.field_y}
+          imageUrl={urlData.publicUrl}
+          fieldX={Number(cert.field_x)}
+          fieldY={Number(cert.field_y)}
           fontFamily={cert.font_family}
           fontSize={cert.font_size}
           fontColor={cert.font_color}

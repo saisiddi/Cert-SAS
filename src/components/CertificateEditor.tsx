@@ -1,28 +1,70 @@
 "use client"
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { updateCertificate } from '@/lib/actions'
 import FieldStylePanel from './FieldStylePanel'
 import QrModal from './QrModal'
 import PasscodeToggle from './PasscodeToggle'
+import DeleteButton from '@/app/dashboard/[id]/stats/DeleteButton'
 import { fabric } from 'fabric'
+import type { Database } from '@/types/supabase'
+
+type CertificateRow = Database['public']['Tables']['certificates']['Row']
 
 interface CertificateEditorProps {
-  certificate?: any
+  certificate?: CertificateRow
   isNew?: boolean
 }
 
+const MAX_FILE_BYTES = 10 * 1024 * 1024
+const ACCEPTED_TYPES = ['image/png', 'image/jpeg']
+
 export default function CertificateEditor({
   certificate,
-  isNew,
+  isNew = false,
 }: CertificateEditorProps) {
   const router = useRouter()
   const supabaseRef = useRef<any>(null)
   const canvasElRef = useRef<HTMLCanvasElement>(null)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const fabricRef = useRef<any>(null)
   const textFieldRef = useRef<any>(null)
-  const imageSizeRef = useRef({ width: 0, height: 0 })
+  const templateRef = useRef<{ url: string; width: number; height: number } | null>(null)
+
+  const [certId, setCertId] = useState(certificate?.id || '')
+  const [status, setStatus] = useState<'draft' | 'published'>(certificate?.status || 'draft')
+  const [title, setTitle] = useState(certificate?.title || '')
+  const [imagePath, setImagePath] = useState(certificate?.image_path || '')
+  const [imageSize, setImageSize] = useState({
+    width: certificate?.image_width || 0,
+    height: certificate?.image_height || 0,
+  })
+  const [fieldConfig, setFieldConfig] = useState({
+    fontFamily: certificate?.font_family || 'Helvetica',
+    fontSize: certificate?.font_size || 48,
+    fontColor: certificate?.font_color || '#000000',
+    textAlign: (certificate?.text_align || 'center') as 'left' | 'center' | 'right',
+  })
+  const fieldPosRef = useRef({
+    x: Number(certificate?.field_x ?? 50),
+    y: Number(certificate?.field_y ?? 50),
+  })
+  const fieldConfigRef = useRef(fieldConfig)
+  fieldConfigRef.current = fieldConfig
+
+  const [saving, setSaving] = useState(false)
+  const [publishing, setPublishing] = useState(false)
+  const [savedFlash, setSavedFlash] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [dragOver, setDragOver] = useState(false)
+  const [hasField, setHasField] = useState(false)
+  const [showQr, setShowQr] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [passcodeEnabled, setPasscodeEnabled] = useState(
+    certificate?.passcode_protected ?? false
+  )
 
   function getSupabase() {
     if (!supabaseRef.current) {
@@ -30,344 +72,503 @@ export default function CertificateEditor({
     }
     return supabaseRef.current
   }
-  const [canvas, setCanvas] = useState<any>(null)
-  const [imageSize, setImageSize] = useState({ width: 0, height: 0 })
-  const [title, setTitle] = useState(certificate?.title || '')
-  const [imagePath, setImagePath] = useState(certificate?.image_path || '')
-  const [certId, setCertId] = useState(certificate?.id || '')
-  const [saving, setSaving] = useState(false)
-  const [publishing, setPublishing] = useState(false)
-  const [showQr, setShowQr] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
-  const fieldPosRef = useRef({ fieldX: certificate?.field_x ?? 50, fieldY: certificate?.field_y ?? 50 })
-
-  const [fieldConfig, setFieldConfig] = useState({
-    fieldX: certificate?.field_x ?? 50,
-    fieldY: certificate?.field_y ?? 50,
-    fontFamily: certificate?.font_family || 'Helvetica',
-    fontSize: certificate?.font_size || 32,
-    fontColor: certificate?.font_color || '#000000',
-    textAlign: (certificate?.text_align || 'center') as 'left' | 'center' | 'right',
-  })
-
-  const [passcodeEnabled, setPasscodeEnabled] = useState(
-    certificate?.passcode_protected ?? false
-  )
-
-  useEffect(() => {
-    const fCanvas = new fabric.Canvas(canvasElRef.current!, {
-      width: 800,
-      height: 600,
-      backgroundColor: '#12121a',
-      selection: false,
-    })
-    setCanvas(fCanvas)
-
-    if (imagePath) {
-      const { data: urlData } = getSupabase().storage
-        .from('certificate-templates')
-        .getPublicUrl(imagePath)
-      loadBackgroundImage(fCanvas, urlData.publicUrl)
-    }
-
-    fCanvas.on('object:moving', (e: any) => {
-      if (e.target === textFieldRef.current) {
-        updateFieldPosFromCanvas(fCanvas)
-      }
-    })
-
-    fCanvas.on('object:modified', (e: any) => {
-      if (e.target === textFieldRef.current) {
-        updateFieldPosFromCanvas(fCanvas)
-      }
-    })
-
-    return () => {
-      fCanvas.dispose()
-    }
-  }, [imagePath])
-
-  function updateFieldPosFromCanvas(fCanvas: any) {
-    if (!textFieldRef.current || !imageSizeRef.current.width || !imageSizeRef.current.height) return
-    const obj = fCanvas.getObjects().find((o: any) => o === textFieldRef.current)
+  function syncFieldPos(fCanvas: any) {
+    const obj = textFieldRef.current
     if (!obj) return
-    const fieldX = ((obj.left || 0) / fCanvas.width!) * 100
-    const fieldY = ((obj.top || 0) / fCanvas.height!) * 100
-    fieldPosRef.current = { fieldX, fieldY }
-    setFieldConfig((prev) => ({ ...prev, fieldX, fieldY }))
+    fieldPosRef.current = {
+      x: (obj.left / fCanvas.getWidth()) * 100,
+      y: (obj.top / fCanvas.getHeight()) * 100,
+    }
   }
 
-  function loadBackgroundImage(fCanvas: any, url: string) {
-    const imgEl = new Image()
-    imgEl.crossOrigin = 'anonymous'
-    imgEl.onload = () => {
-      const maxW = 800
-      const maxH = 600
-      const scale = Math.min(maxW / imgEl.width, maxH / imgEl.height, 1)
-      const w = imgEl.width * scale
-      const h = imgEl.height * scale
-      imageSizeRef.current = { width: imgEl.width, height: imgEl.height }
-      setImageSize({ width: imgEl.width, height: imgEl.height })
-      fCanvas.setWidth(w)
-      fCanvas.setHeight(h)
+  function clampTextField(fCanvas: any) {
+    const t = textFieldRef.current
+    if (!t) return
+    const bw = t.getScaledWidth()
+    const bh = t.getScaledHeight()
+    const W = fCanvas.getWidth()
+    const H = fCanvas.getHeight()
+    const anchorOffset = (a: string) => (a === 'left' ? 0 : a === 'center' ? bw / 2 : bw)
+    const minX = anchorOffset(t.originX)
+    const maxX = W - (bw - anchorOffset(t.originX))
+    const newY = Math.min(Math.max(t.top, bh / 2), Math.max(bh / 2, H - bh / 2))
+    const newX = Math.min(Math.max(t.left, Math.min(minX, maxX)), Math.max(minX, maxX))
+    t.set({ left: newX, top: newY })
+  }
 
+  function addTextField(fCanvas: any, w: number, h: number) {
+    const tpl = templateRef.current
+    const cfg = fieldConfigRef.current
+    if (!tpl) return
+    const scaleFactor = tpl.width / w
+    const text = new fabric.IText('Recipient Name', {
+      left: (fieldPosRef.current.x / 100) * w,
+      top: (fieldPosRef.current.y / 100) * h,
+      originX: cfg.textAlign,
+      originY: 'middle',
+      textAlign: cfg.textAlign,
+      fontFamily: cfg.fontFamily,
+      fontSize: cfg.fontSize / scaleFactor,
+      fill: cfg.fontColor,
+      editable: false,
+      hasControls: false,
+      borderColor: '#e5484d',
+      borderScaleFactor: 2,
+      lockScalingX: true,
+      lockScalingY: true,
+      lockRotation: true,
+      hoverCursor: 'move',
+    })
+    fCanvas.add(text)
+    textFieldRef.current = text
+    setHasField(true)
+    fCanvas.setActiveObject(text)
+    fCanvas.requestRenderAll()
+  }
+
+  const layoutCanvas = useCallback(() => {
+    const tpl = templateRef.current
+    const wrap = wrapRef.current
+    if (!tpl || !wrap || !canvasElRef.current) return
+
+    const availW = Math.max(260, wrap.clientWidth - 4)
+    const maxH = 620
+    const scale = Math.min(availW / tpl.width, maxH / tpl.height, 1)
+    const w = Math.max(1, Math.round(tpl.width * scale))
+    const h = Math.max(1, Math.round(tpl.height * scale))
+
+    if (!fabricRef.current) {
+      const fCanvas = new fabric.Canvas(canvasElRef.current, {
+        width: w,
+        height: h,
+        backgroundColor: '#f2f1ec',
+        selection: false,
+        preserveObjectStacking: true,
+      })
       fabric.Image.fromURL(
-        url,
+        tpl.url,
         (img: any) => {
           img.set({ selectable: false, evented: false })
-          fCanvas.clear()
-          fCanvas.setBackgroundImage(img, fCanvas.renderAll.bind(fCanvas), {
-            scaleX: w / imgEl.width,
-            scaleY: h / imgEl.height,
-          })
-          addTextField(fCanvas, w, h)
+          img.scaleToWidth(w)
+          fCanvas.setBackgroundImage(img, fCanvas.renderAll.bind(fCanvas))
         },
         { crossOrigin: 'anonymous' }
       )
+      addTextField(fCanvas, w, h)
+      fCanvas.on('object:moving', (e: any) => {
+        if (e.target === textFieldRef.current) {
+          clampTextField(fCanvas)
+        }
+      })
+      fCanvas.on('object:modified', (e: any) => {
+        if (e.target === textFieldRef.current) {
+          syncFieldPos(fCanvas)
+        }
+      })
+      fabricRef.current = fCanvas
+    } else {
+      const fc = fabricRef.current
+      fc.setWidth(w)
+      fc.setHeight(h)
+      if (fc.backgroundImage) {
+        fc.backgroundImage.set({ scaleX: w / tpl.width, scaleY: h / tpl.height })
+      }
+      const t = textFieldRef.current
+      if (t) {
+        const scaleFactor = tpl.width / w
+        t.set({
+          left: (fieldPosRef.current.x / 100) * w,
+          top: (fieldPosRef.current.y / 100) * h,
+          fontSize: fieldConfigRef.current.fontSize / scaleFactor,
+        })
+      }
+      fc.requestRenderAll()
+    }
+  }, [])
+
+  // Load the template image and build the canvas whenever the image changes.
+  useEffect(() => {
+    if (!imagePath) return
+    let cancelled = false
+
+    const url = getSupabase()
+      .storage.from('certificate-templates')
+      .getPublicUrl(imagePath).data.publicUrl
+
+    const imgEl = new Image()
+    imgEl.crossOrigin = 'anonymous'
+    imgEl.onload = () => {
+      if (cancelled) return
+      templateRef.current = {
+        url,
+        width: imgEl.naturalWidth,
+        height: imgEl.naturalHeight,
+      }
+      setImageSize({ width: imgEl.naturalWidth, height: imgEl.naturalHeight })
+      layoutCanvas()
     }
     imgEl.src = url
-  }
 
-  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
+    return () => {
+      cancelled = true
+      if (fabricRef.current) {
+        fabricRef.current.dispose()
+        fabricRef.current = null
+      }
+      textFieldRef.current = null
+      setHasField(false)
+    }
+  }, [imagePath, layoutCanvas])
+
+  // Keep the canvas fitted when the viewport changes.
+  useEffect(() => {
+    const wrap = wrapRef.current
+    if (!wrap || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => layoutCanvas())
+    ro.observe(wrap)
+    return () => ro.disconnect()
+  }, [imagePath, layoutCanvas])
+
+  // Live style updates on the text field. Anchor semantics (originX) mirror
+  // the claim renderer exactly, so what you see is what recipients download.
+  useEffect(() => {
+    const fc = fabricRef.current
+    const t = textFieldRef.current
+    const tpl = templateRef.current
+    if (!fc || !t || !tpl) return
+    const scaleFactor = tpl.width / fc.getWidth()
+    const cfg = fieldConfigRef.current
+
+    const prevAnchor = t.originX
+    if (prevAnchor !== cfg.textAlign) {
+      // Re-anchor around the same anchor point so the text doesn't teleport.
+      const bw = t.getScaledWidth()
+      const offset = (a: string) => (a === 'left' ? 0 : a === 'center' ? bw / 2 : bw)
+      t.set({ left: t.left - (offset(prevAnchor) - offset(cfg.textAlign)) })
+    }
+
+    t.set({
+      originX: cfg.textAlign,
+      textAlign: cfg.textAlign,
+      fontFamily: cfg.fontFamily,
+      fontSize: cfg.fontSize / scaleFactor,
+      fill: cfg.fontColor,
+    })
+    fc.requestRenderAll()
+    syncFieldPos(fc)
+  }, [fieldConfig])
+
+  async function handleFile(file: File | undefined) {
     if (!file) return
+    setError(null)
+
+    if (!ACCEPTED_TYPES.includes(file.type)) {
+      setError('Please upload a PNG or JPG image.')
+      return
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      setError('Image must be 10MB or smaller.')
+      return
+    }
 
     const {
       data: { user },
     } = await getSupabase().auth.getUser()
-    if (!user) return
+    if (!user) {
+      setError('Not authenticated')
+      return
+    }
 
-    const ext = file.name.split('.').pop() || 'png'
-    const filePath = `${user.id}/${crypto.randomUUID()}.${ext}`
+    setUploading(true)
+    const ext = file.type === 'image/png' ? 'png' : 'jpg'
+    const newPath = `${user.id}/${crypto.randomUUID()}.${ext}`
 
-    const { error: uploadError } = await getSupabase().storage
-      .from('certificate-templates')
-      .upload(filePath, file)
+    const { error: uploadError } = await getSupabase()
+      .storage.from('certificate-templates')
+      .upload(newPath, file)
 
     if (uploadError) {
       setError(uploadError.message)
+      setUploading(false)
       return
     }
 
-    setImagePath(filePath)
-    const { data: urlData } = getSupabase().storage
-      .from('certificate-templates')
-      .getPublicUrl(filePath)
-
-    if (canvas) {
-      loadBackgroundImage(canvas, urlData.publicUrl)
-    }
-    setError(null)
-  }
-
-  function addTextField(fCanvas: any, cw: number, ch: number) {
-    const sf = imageSizeRef.current.width / cw || 1
-    const text = new fabric.IText('Recipient Name', {
-      left: (fieldConfig.fieldX / 100) * cw,
-      top: (fieldConfig.fieldY / 100) * ch,
-      fontFamily: fieldConfig.fontFamily,
-      fontSize: fieldConfig.fontSize / sf,
-      fill: fieldConfig.fontColor,
-      textAlign: 'center',
-      originX: 'center',
-      originY: 'middle',
-      editable: false,
-    })
-    fCanvas.add(text)
-    textFieldRef.current = text
-    fCanvas.renderAll()
-  }
-
-  useEffect(() => {
-    if (!canvas || !textFieldRef.current || !imageSizeRef.current.width) return
-    const obj = canvas.getObjects().find((o: any) => o === textFieldRef.current)
-    if (!obj) return
-    const sf = imageSizeRef.current.width / canvas.width!
-    obj.set({
-      fontFamily: fieldConfig.fontFamily,
-      fontSize: fieldConfig.fontSize / sf,
-      fill: fieldConfig.fontColor,
-      textAlign: fieldConfig.textAlign,
-    })
-    canvas.renderAll()
-  }, [fieldConfig.fontFamily, fieldConfig.fontSize, fieldConfig.fontColor, fieldConfig.textAlign])
-
-  async function saveDraft() {
-    setSaving(true)
-    setError(null)
-
-    if (!certId && !isNew) {
-      setSaving(false)
-      return
+    // Keep storage tidy: the file this replaces is no longer referenced.
+    const oldPath = imagePath
+    if (oldPath && oldPath !== newPath) {
+      if (certId) {
+        await updateCertificate(certId, { image_path: newPath })
+      }
+      await getSupabase().storage.from('certificate-templates').remove([oldPath])
     }
 
-    if (isNew) {
+    setImagePath(newPath)
+    setUploading(false)
+  }
+
+  function validateForPublish(): string | null {
+    if (!title.trim()) return 'Please enter a title.'
+    if (!imagePath) return 'Please upload a template image first.'
+    if (!hasField) return 'The name field has not been placed on the template yet.'
+    return null
+  }
+
+  async function persistDraft(): Promise<string | null> {
+    const invalid = !title.trim()
+      ? 'Please enter a title.'
+      : !imagePath
+        ? 'Please upload a template image first.'
+        : null
+    if (invalid) {
+      setError(invalid)
+      return null
+    }
+
+    const payload = {
+      title: title.trim(),
+      image_path: imagePath,
+      image_width: imageSize.width || 1200,
+      image_height: imageSize.height || 800,
+      field_x: fieldPosRef.current.x,
+      field_y: fieldPosRef.current.y,
+      font_family: fieldConfig.fontFamily,
+      font_size: fieldConfig.fontSize,
+      font_color: fieldConfig.fontColor,
+      text_align: fieldConfig.textAlign,
+    }
+
+    if (!certId) {
       const {
         data: { user },
       } = await getSupabase().auth.getUser()
       if (!user) {
         setError('Not authenticated')
-        setSaving(false)
-        return
+        return null
       }
-
       const { data, error: createError } = await (getSupabase() as any)
         .from('certificates')
-        .insert({
-          owner_id: user.id,
-          title,
-          image_path: imagePath,
-          image_width: imageSize.width || 1200,
-          image_height: imageSize.height || 800,
-          field_x: fieldPosRef.current.fieldX,
-          field_y: fieldPosRef.current.fieldY,
-          font_family: fieldConfig.fontFamily,
-          font_size: fieldConfig.fontSize,
-          font_color: fieldConfig.fontColor,
-          text_align: fieldConfig.textAlign,
-        })
+        .insert({ owner_id: user.id, ...payload })
         .select()
         .single()
 
-      if (createError) {
-        setError(createError.message)
-        setSaving(false)
-        return
+      if (createError || !data) {
+        setError(createError?.message || 'Could not save the certificate.')
+        return null
       }
       setCertId(data.id)
-      router.push(`/dashboard/${data.id}/edit`)
-    } else {
-      const result = await updateCertificate(certId, {
-        title,
-        field_x: fieldPosRef.current.fieldX,
-        field_y: fieldPosRef.current.fieldY,
-        font_family: fieldConfig.fontFamily,
-        font_size: fieldConfig.fontSize,
-        font_color: fieldConfig.fontColor,
-        text_align: fieldConfig.textAlign,
-        image_width: imageSize.width || undefined,
-        image_height: imageSize.height || undefined,
-      })
-      if (result.error) setError(result.error)
+      if (isNew) {
+        window.history.replaceState(null, '', `/dashboard/${data.id}/edit`)
+      }
+      return data.id as string
     }
 
-    setSaving(false)
-    router.refresh()
+    const result = await updateCertificate(certId, payload)
+    if (result.error) {
+      setError(result.error)
+      return null
+    }
+    return certId
   }
 
-  async function publish() {
-    if (!title.trim()) {
-      setError('Please enter a title')
-      return
-    }
-    if (!imagePath) {
-      setError('Please upload an image')
-      return
-    }
-    if (!textFieldRef.current) {
-      setError('Please place the name field on the canvas')
-      return
-    }
+  function flashSaved() {
+    setSavedFlash(true)
+    setTimeout(() => setSavedFlash(false), 2000)
+  }
 
-    if (isNew || !certId) {
-      await saveDraft()
+  async function handleSaveDraft() {
+    setError(null)
+    setSaving(true)
+    const id = await persistDraft()
+    setSaving(false)
+    if (id) {
+      flashSaved()
+      router.refresh()
+    }
+  }
+
+  async function handlePublish() {
+    setError(null)
+    const invalid = validateForPublish()
+    if (invalid) {
+      setError(invalid)
+      return
     }
 
     setPublishing(true)
-    const id = certId
-    const result = await updateCertificate(id, {
-      status: 'published',
-      title,
-      field_x: fieldPosRef.current.fieldX,
-      field_y: fieldPosRef.current.fieldY,
-      font_family: fieldConfig.fontFamily,
-      font_size: fieldConfig.fontSize,
-      font_color: fieldConfig.fontColor,
-      text_align: fieldConfig.textAlign,
-    })
-
-    if (result.error) {
-      setError(result.error)
+    const id = await persistDraft()
+    if (!id) {
       setPublishing(false)
       return
     }
-
-    setShowQr(true)
+    const result = await updateCertificate(id, { status: 'published' })
     setPublishing(false)
+    if (result.error) {
+      setError(result.error)
+      return
+    }
+    setStatus('published')
+    setShowQr(true)
     router.refresh()
   }
 
+  async function handleUnpublish() {
+    if (!certId) return
+    setSaving(true)
+    const result = await updateCertificate(certId, { status: 'draft' })
+    setSaving(false)
+    if (result.error) {
+      setError(result.error)
+      return
+    }
+    setStatus('draft')
+    router.refresh()
+  }
+
+  const published = status === 'published'
   const currentCertId = certId || certificate?.id || ''
 
   return (
-    <div className="min-h-screen">
-      <header className="flex items-center justify-between border-b-2 border-neon-border px-6 py-4">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => router.push('/dashboard')}
-            className="font-mono text-xs text-neon-muted hover:text-white transition-colors"
-          >
-            ← BACK
-          </button>
-          <span className="text-lg font-bold tracking-tight text-neon-green">CertSaS</span>
-        </div>
-        <div className="flex items-center gap-3">
-          {isNew ? (
-            <label className="neon-btn-secondary text-xs cursor-pointer">
-              UPLOAD IMAGE
+    <div className="dots-bg relative flex min-h-screen flex-col bg-paper">
+      <header className="sticky top-0 z-40 border-b-2 border-black bg-brand">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+            <button
+              onClick={() => router.push('/dashboard')}
+              className="btn-secondary btn-sm shrink-0"
+            >
+              ← Back
+            </button>
+            {published && (
+              <span className="badge hidden bg-coal text-brand sm:inline-flex">
+                Published — edits go live
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <label className="btn-secondary btn-sm cursor-pointer">
+              {uploading ? 'UPLOADING…' : 'UPLOAD IMAGE'}
               <input
                 type="file"
                 accept="image/png,image/jpeg"
                 className="hidden"
-                onChange={handleImageUpload}
+                onChange={(e) => {
+                  handleFile(e.target.files?.[0])
+                  e.target.value = ''
+                }}
               />
             </label>
-          ) : null}
-          <button
-            onClick={saveDraft}
-            disabled={saving}
-            className="neon-btn-secondary text-xs"
-          >
-            {saving ? 'SAVING...' : 'SAVE DRAFT'}
-          </button>
-          <button
-            onClick={publish}
-            disabled={publishing}
-            className="neon-btn-primary text-xs"
-          >
-            {publishing ? 'PUBLISHING...' : 'PUBLISH'}
-          </button>
+            <button
+              onClick={handleSaveDraft}
+              disabled={saving || publishing}
+              className="btn-secondary btn-sm"
+            >
+              {savedFlash ? 'SAVED ✓' : saving ? 'SAVING…' : 'SAVE'}
+            </button>
+            {published ? (
+              <>
+                <button
+                  onClick={() => setShowQr(true)}
+                  className="btn-secondary btn-sm"
+                >
+                  SHARE
+                </button>
+                <button
+                  onClick={handleUnpublish}
+                  disabled={saving}
+                  className="btn-danger btn-sm"
+                >
+                  UNPUBLISH
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={handlePublish}
+                disabled={saving || publishing}
+                className="btn-primary btn-sm"
+              >
+                {publishing ? 'PUBLISHING…' : 'PUBLISH'}
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
         {error && (
-          <div className="mb-6 border-2 border-neon-danger/40 bg-neon-danger/5 p-3">
-            <span className="font-mono text-sm text-neon-danger">{error}</span>
+          <div className="card mb-6 flex items-start justify-between gap-4 border-danger p-3 shadow-brut-xs">
+            <span className="font-sans text-sm font-bold text-danger">{error}</span>
+            <button
+              onClick={() => setError(null)}
+              className="font-sans text-xs font-bold text-mute hover:text-ink"
+            >
+              ×
+            </button>
           </div>
         )}
 
         <div className="mb-6">
-          <label className="neon-label">Certificate Title</label>
+          <label htmlFor="cert-title" className="label">
+            Certificate Title
+          </label>
           <input
+            id="cert-title"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Hack4Change 2026 Participation"
-            className="neon-input max-w-xl"
+            maxLength={120}
+            className="input max-w-xl text-base"
           />
         </div>
 
-        <div className="flex gap-6 flex-col lg:flex-row">
-          <div className="flex-1">
-            <div className="neon-card overflow-hidden">
-              <canvas ref={canvasElRef} />
+        <div className="flex flex-col gap-6 lg:flex-row">
+          <div className="min-w-0 flex-1">
+            <div
+              ref={wrapRef}
+              onDragOver={(e) => {
+                e.preventDefault()
+                setDragOver(true)
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(e) => {
+                e.preventDefault()
+                setDragOver(false)
+                handleFile(e.dataTransfer.files?.[0])
+              }}
+              className={`card relative overflow-hidden p-2 shadow-brutal transition-shadow ${
+                dragOver ? 'border-brand-deep shadow-brutal-lg' : ''
+              }`}
+            >
+              {imagePath ? (
+                <div key={imagePath}>
+                  <canvas ref={canvasElRef} />
+                </div>
+              ) : (
+                <div className="flex min-h-[320px] flex-col items-center justify-center gap-4 border-2 border-dashed border-black/40 p-10 text-center">
+                  <span className="badge bg-sage">Step 1</span>
+                  <p className="max-w-sm font-sans text-sm font-medium text-mute">
+                    Drop your certificate template here (PNG or JPG, max 10MB), or use
+                    the <span className="font-bold text-ink underline decoration-2 underline-offset-2">Upload image</span> button above.
+                  </p>
+                </div>
+              )}
+              {uploading && (
+                <div className="absolute inset-0 flex items-center justify-center bg-paper/80">
+                  <span className="badge animate-pulse bg-brand text-sm">
+                    Uploading…
+                  </span>
+                </div>
+              )}
             </div>
-            {!imagePath && !isNew && certificate?.image_path ? null : null}
+            {hasField && (
+              <p className="mt-3 text-center font-sans text-xs font-bold text-mute">
+                Drag the red-boxed name field to position it — use the panel to style it.
+              </p>
+            )}
           </div>
 
-          <div className="w-full lg:w-72 space-y-4">
+          <div className="w-full shrink-0 space-y-4 lg:w-72">
             <FieldStylePanel config={fieldConfig} onChange={setFieldConfig} />
 
             {currentCertId && (
@@ -377,15 +578,19 @@ export default function CertificateEditor({
                 onToggle={setPasscodeEnabled}
               />
             )}
+
+            {currentCertId && !published && (
+              <DeleteButton certificateId={currentCertId} />
+            )}
           </div>
         </div>
       </main>
 
-      {showQr && (
+      {showQr && currentCertId && (
         <QrModal
           certificateId={currentCertId}
+          passcodeProtected={passcodeEnabled}
           onClose={() => setShowQr(false)}
-          passcode={passcodeEnabled ? 'set' : undefined}
         />
       )}
     </div>

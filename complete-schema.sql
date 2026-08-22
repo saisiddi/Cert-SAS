@@ -216,3 +216,13 @@ end;
 $$;
 
 grant execute on function public.set_certificate_passcode(uuid, text) to authenticated;
+
+-- Table privileges for client roles (RLS still decides which rows are visible).
+-- Newer Supabase projects don't auto-grant these to migration-created tables.
+grant usage on schema public to anon, authenticated;
+grant select on public.certificates to anon, authenticated;
+grant insert, update, delete on public.certificates to authenticated;
+grant select on public.certificate_claims to authenticated;
+grant insert on public.certificate_claims to anon, authenticated;
+-- certificate_passcodes: intentionally NO grants — reachable only through the
+-- security definer RPCs above, so hashes never leave the database.

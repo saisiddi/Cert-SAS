@@ -1,21 +1,38 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 
-const geistSans = localFont({
-  src: "./fonts/GeistVF.woff",
-  variable: "--font-geist-sans",
-  weight: "100 900",
+const display = localFont({
+  src: [
+    { path: "./fonts/CabinetGrotesk-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/CabinetGrotesk-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/CabinetGrotesk-700.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/CabinetGrotesk-800.woff2", weight: "800", style: "normal" },
+  ],
+  variable: "--font-display",
+  display: "swap",
 });
-const geistMono = localFont({
-  src: "./fonts/GeistMonoVF.woff",
-  variable: "--font-geist-mono",
-  weight: "100 900",
+
+const sans = localFont({
+  src: [
+    { path: "./fonts/Satoshi-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/Satoshi-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/Satoshi-700.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-sans",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "CertSaS — Certificate Generator",
-  description: "Create and share personalized certificates with QR codes",
+  description:
+    "Create and share personalized certificates with QR codes. Recipients scan, type their name, and download instantly.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ffe17c",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -24,10 +41,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
-      >
+    <html lang="en">
+      <body className={`${display.variable} ${sans.variable} font-sans antialiased`}>
         {children}
       </body>
     </html>

@@ -1,15 +1,14 @@
-import AuthForm from '@/components/AuthForm'
-import Link from 'next/link'
+﻿import AuthForm from '@/components/AuthForm'
+import AuthShell from '@/components/AuthShell'
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: { message?: string }
+}) {
   return (
-    <div>
-      <header className="flex items-center justify-between border-b-2 border-neon-border px-6 py-4">
-        <Link href="/" className="text-lg font-bold tracking-tight text-neon-green">
-          CertSaS
-        </Link>
-      </header>
+    <AuthShell message={searchParams?.message}>
       <AuthForm mode="login" />
-    </div>
+    </AuthShell>
   )
 }

@@ -1,7 +1,8 @@
-"use client"
+﻿"use client"
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import Link from 'next/link'
 import { signIn, signUp } from '@/lib/actions'
 
 interface AuthFormProps {
@@ -27,36 +28,47 @@ export default function AuthForm({ mode }: AuthFormProps) {
     if (result.error) {
       setError(result.error)
       setLoading(false)
-    } else if (mode === 'login') {
+      return
+    }
+
+    if (mode === 'login') {
+      router.push('/dashboard')
+      router.refresh()
+      return
+    }
+
+    // signUp: if the project skips email confirmation a session exists
+    // already, otherwise ask them to confirm first.
+    if ((result as any).needsConfirmation === false) {
       router.push('/dashboard')
       router.refresh()
     } else {
-      router.push('/login?message=Check+your+email+to+confirm+your+account')
+      router.push('/login?message=' + encodeURIComponent('Check your email to confirm your account, then log in.'))
       router.refresh()
     }
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-4">
-      <div className="neon-card-accent w-full max-w-sm p-8">
+    <div className="flex w-full flex-col items-center px-4 py-10">
+      <div className="card-pop w-full max-w-sm p-8">
         <div className="mb-8 text-center">
-          <div className="mb-2 inline-block border-2 border-neon-green/50 px-3 py-1">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-neon-green">
-              {mode === 'login' ? 'AUTHENTICATION' : 'REGISTRATION'}
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold text-white">
-            {mode === 'login' ? 'Welcome back' : 'Create account'}
+          <span className="badge mb-4 bg-brand">
+            {mode === 'login' ? 'Welcome back' : 'Join CertSaS'}
+          </span>
+          <h1 className="font-display text-3xl font-extrabold tracking-tighter">
+            {mode === 'login' ? 'Log in to your workspace' : 'Create your account'}
           </h1>
-          <p className="mt-1 text-sm text-neon-muted">
-            {mode === 'login' ? 'Log in to your CertSaS workspace' : 'Start generating certificates'}
+          <p className="mt-1 text-sm text-mute">
+            {mode === 'login'
+              ? 'Pick up right where you left off.'
+              : 'Start generating certificates in minutes.'}
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           {mode === 'signup' && (
             <div>
-              <label htmlFor="name" className="neon-label">
+              <label htmlFor="name" className="label">
                 Name
               </label>
               <input
@@ -64,14 +76,15 @@ export default function AuthForm({ mode }: AuthFormProps) {
                 name="name"
                 type="text"
                 required
-                className="neon-input"
+                autoComplete="name"
+                className="input"
                 placeholder="Your name"
               />
             </div>
           )}
 
           <div>
-            <label htmlFor="email" className="neon-label">
+            <label htmlFor="email" className="label">
               Email
             </label>
             <input
@@ -79,56 +92,64 @@ export default function AuthForm({ mode }: AuthFormProps) {
               name="email"
               type="email"
               required
-              className="neon-input"
+              autoComplete="email"
+              className="input"
               placeholder="you@example.com"
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="neon-label">
-              Password
-            </label>
+            <div className="flex items-baseline justify-between">
+              <label htmlFor="password" className="label">
+                Password
+              </label>
+              {mode === 'login' && (
+                <Link
+                  href="/reset-password"
+                  className="mb-1.5 text-[11px] font-bold text-ink underline decoration-2 underline-offset-2 hover:text-mute"
+                >
+                  Forgot password?
+                </Link>
+              )}
+            </div>
             <input
               id="password"
               name="password"
               type="password"
               required
               minLength={6}
-              className="neon-input"
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              className="input"
               placeholder="Min. 6 characters"
             />
           </div>
 
           {error && (
-            <div className="border-2 border-neon-danger/40 bg-neon-danger/5 p-3">
-              <p className="text-sm text-neon-danger font-mono">{error}</p>
+            <div className="border-2 border-danger/40 bg-danger/5 p-3">
+              <p className="font-sans text-sm font-bold text-danger">{error}</p>
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="neon-btn-primary w-full py-3 text-xs"
-          >
-            {loading ? 'PLEASE WAIT...' : mode === 'login' ? 'LOG IN' : 'SIGN UP'}
+          <button type="submit" disabled={loading} className="btn-primary w-full py-3 text-xs">
+            {loading ? 'PLEASE WAIT…' : mode === 'login' ? 'LOG IN' : 'SIGN UP'}
           </button>
         </form>
 
-        <div className="mt-6 border-t-2 border-neon-border pt-4 text-center">
-          <p className="text-sm text-neon-muted">
+        <div className="mt-6 border-t-2 border-ink pt-4 text-center">
+          <p className="text-sm text-mute">
             {mode === 'login' ? (
               <>
                 No account?{' '}
-                <a href="/signup" className="font-bold text-neon-cyan hover:underline">
+                <Link href="/signup" className="font-bold text-ink underline decoration-2 underline-offset-2 hover:text-mute">
                   Sign up
-                </a>
+                </Link>
               </>
             ) : (
               <>
                 Already have one?{' '}
-                <a href="/login" className="font-bold text-neon-cyan hover:underline">
+                <Link href="/login" className="font-bold text-ink underline decoration-2 underline-offset-2 hover:text-mute">
                   Log in
-                </a>
+                </Link>
               </>
             )}
           </p>

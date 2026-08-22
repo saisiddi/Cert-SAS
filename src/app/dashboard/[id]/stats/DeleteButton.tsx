@@ -24,13 +24,11 @@ export default function DeleteButton({ certificateId }: DeleteButtonProps) {
   }
 
   return (
-    <div className="neon-card border-2 border-neon-danger/30 p-5">
+    <div className="card border-danger p-5 shadow-brut-xs">
       <div className="mb-1">
-        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-neon-danger font-mono">
-          DANGER ZONE
-        </span>
+        <span className="badge bg-danger text-white">Danger zone</span>
       </div>
-      <p className="mb-4 text-xs text-neon-muted leading-relaxed">
+      <p className="mb-4 font-sans text-xs font-medium leading-relaxed text-mute">
         Delete this certificate and all its claims. This cannot be undone.
       </p>
       {confirming ? (
@@ -38,13 +36,13 @@ export default function DeleteButton({ certificateId }: DeleteButtonProps) {
           <button
             onClick={handleDelete}
             disabled={deleting}
-            className="neon-btn-danger flex-1 text-xs"
+            className="btn-danger flex-1 text-xs"
           >
             {deleting ? 'DELETING...' : 'CONFIRM DELETE'}
           </button>
           <button
             onClick={() => setConfirming(false)}
-            className="neon-btn-secondary flex-1 text-xs"
+            className="btn-secondary flex-1 text-xs"
           >
             CANCEL
           </button>
@@ -52,7 +50,7 @@ export default function DeleteButton({ certificateId }: DeleteButtonProps) {
       ) : (
         <button
           onClick={() => setConfirming(true)}
-          className="neon-btn-danger w-full text-xs"
+          className="btn-danger w-full text-xs"
         >
           DELETE CERTIFICATE
         </button>

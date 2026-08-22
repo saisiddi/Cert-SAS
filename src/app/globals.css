@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --neon-bg: #0a0a0f;
-  --neon-text: #ffffff;
+  --paper: #fffdf6;
+  --ink: #000000;
 }
 
 * {
@@ -12,88 +12,136 @@
 }
 
 body {
-  color: var(--neon-text);
-  background: var(--neon-bg);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+h1, h2, h3, h4 {
+  font-family: var(--font-display), system-ui, sans-serif;
+}
+
 ::selection {
-  background: rgba(0, 255, 136, 0.3);
-  color: #ffffff;
+  background: #ffe17c;
+  color: #000000;
+}
+
+:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 2px;
 }
 
 @layer components {
-  .neon-input {
-    @apply w-full border-2 bg-transparent px-3 py-2 text-sm text-white outline-none transition-all duration-150;
-    border-color: #2a2a3f;
+  /* ---------- Inputs ---------- */
+  .input {
+    @apply w-full border-2 border-black bg-white px-3 py-2 text-sm text-ink outline-none transition-all duration-150;
+    box-shadow: 2px 2px 0px 0px #000000;
   }
-  .neon-input:focus {
-    border-color: #00ff88;
-    box-shadow: 0 0 12px rgba(0, 255, 136, 0.1);
+  .input:focus {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0px 0px #000000;
   }
-  .neon-input::placeholder {
-    color: #6b6b80;
+  .input::placeholder {
+    color: #8a918b;
   }
 
-  .neon-btn {
-    @apply inline-flex items-center justify-center border-2 px-4 py-2 text-sm font-bold uppercase tracking-widest transition-all duration-150 disabled:opacity-40;
+  /* ---------- Buttons (push-button physics) ---------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-brut border-2 border-black px-4 py-2 font-sans text-sm font-bold uppercase tracking-wide transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40;
+    transition-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275);
   }
-  .neon-btn-primary {
-    @apply neon-btn;
-    border-color: #00ff88;
-    color: #00ff88;
+  .btn-primary {
+    @apply btn bg-black text-white;
+    box-shadow: 6px 6px 0px 0px #ffe17c, 6px 6px 0px 2px #000000;
   }
-  .neon-btn-primary:hover:not(:disabled) {
-    background: #00ff88;
-    color: #0a0a0f;
-    box-shadow: 0 0 24px rgba(0, 255, 136, 0.25);
+  .btn-primary:hover:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 3px 3px 0px 0px #ffe17c, 3px 3px 0px 2px #000000;
   }
-  .neon-btn-secondary {
-    @apply neon-btn;
-    border-color: #2a2a3f;
+  .btn-primary:active:not(:disabled) {
+    transform: translate(6px, 6px);
+    box-shadow: 0px 0px 0px 0px #ffe17c, 0px 0px 0px 2px #000000;
+  }
+  .btn-secondary {
+    @apply btn bg-white text-ink;
+    box-shadow: 4px 4px 0px 0px #000000;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    transform: translate(4px, 4px);
+    box-shadow: 0px 0px 0px 0px #000000;
+  }
+  .btn-danger {
+    @apply btn bg-white text-danger;
+    border-color: #e5484d;
+    box-shadow: 4px 4px 0px 0px #e5484d;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: #e5484d;
     color: #ffffff;
+    transform: translate(4px, 4px);
+    box-shadow: 0px 0px 0px 0px #e5484d;
   }
-  .neon-btn-secondary:hover:not(:disabled) {
-    border-color: #6b6b80;
-    background: rgba(255, 255, 255, 0.03);
+  .btn-brand {
+    @apply btn bg-brand text-ink;
+    box-shadow: 4px 4px 0px 0px #000000;
   }
-  .neon-btn-danger {
-    @apply neon-btn;
-    border-color: #ff3355;
-    color: #ff3355;
+  .btn-brand:hover:not(:disabled) {
+    transform: translate(4px, 4px);
+    box-shadow: 0px 0px 0px 0px #000000;
   }
-  .neon-btn-danger:hover:not(:disabled) {
-    background: #ff3355;
-    color: #0a0a0f;
-    box-shadow: 0 0 24px rgba(255, 51, 85, 0.25);
+  /* Small quiet buttons for toolbars */
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+    box-shadow: 2px 2px 0px 0px #000000;
   }
-
-  .neon-card {
-    @apply border-2;
-    border-color: #1e1e2e;
-    background: #12121a;
-  }
-  .neon-card-accent {
-    @apply neon-card;
-    border-color: #2a2a3f;
+  .btn-sm:hover:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 0px 0px 0px 0px #000000;
   }
 
-  .neon-label {
-    @apply block text-xs font-bold uppercase tracking-[0.15em] text-neon-muted mb-1.5;
+  /* ---------- Cards ---------- */
+  .card {
+    @apply rounded-brut border-2 border-black bg-white;
+  }
+  .card-pop {
+    @apply card;
+    box-shadow: 8px 8px 0px 0px #000000;
   }
 
-  .neon-glow-green {
-    box-shadow: 0 0 20px rgba(0, 255, 136, 0.12);
+  /* ---------- Labels / badges ---------- */
+  .label {
+    @apply mb-1.5 block font-sans text-xs font-bold uppercase tracking-[0.12em] text-mute;
   }
-  .neon-glow-pink {
-    box-shadow: 0 0 20px rgba(255, 0, 170, 0.12);
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full border-2 border-black px-3 py-1 font-sans text-[11px] font-bold uppercase tracking-wider;
+  }
+
+  /* ---------- Dot pattern (hero / brand surfaces) ---------- */
+  .dots {
+    background-image: radial-gradient(#000000 1px, transparent 1px);
+    background-size: 32px 32px;
+    opacity: 1;
+  }
+  .dots-bg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(rgba(0, 0, 0, 0.1) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  /* ---------- Outlined display text ---------- */
+  .text-outline {
+    color: transparent;
+    -webkit-text-stroke: 2px #000;
   }
 
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: #2a2a3f transparent;
+    scrollbar-color: #000 transparent;
   }
   .scrollbar-thin::-webkit-scrollbar {
     width: 4px;
@@ -102,7 +150,57 @@ body {
     background: transparent;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: #2a2a3f;
-    border-radius: 0;
+    background: #000;
+  }
+}
+
+@layer utilities {
+  /* Range slider on brand */
+  .range-brutal {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    background: #000;
+    border-radius: 999px;
+  }
+  .range-brutal::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    background: #ffe17c;
+    border: 2px solid #000;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .range-brutal::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    background: #ffe17c;
+    border: 2px solid #000;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .animate-fade-in {
+    animation: fade-in 160ms ease-out;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-marquee {
+    animation: none;
   }
 }
