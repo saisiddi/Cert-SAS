@@ -34,6 +34,7 @@ export default function CertificateEditor({
   const templateRef = useRef<{ url: string; width: number; height: number } | null>(null)
 
   const [certId, setCertId] = useState(certificate?.id || '')
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState<'draft' | 'published'>(certificate?.status || 'draft')
   const [title, setTitle] = useState(certificate?.title || '')
   const [imagePath, setImagePath] = useState(certificate?.image_path || '')
@@ -446,9 +447,11 @@ export default function CertificateEditor({
             )}
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <label className="btn-secondary btn-sm cursor-pointer">
+            <label htmlFor="template-upload" className="btn-secondary btn-sm cursor-pointer">
               {uploading ? 'UPLOADING…' : 'UPLOAD IMAGE'}
               <input
+                ref={fileInputRef}
+                id="template-upload"
                 type="file"
                 accept="image/png,image/jpeg"
                 className="hidden"
@@ -545,13 +548,21 @@ export default function CertificateEditor({
                   <canvas ref={canvasElRef} />
                 </div>
               ) : (
-                <div className="flex min-h-[320px] flex-col items-center justify-center gap-4 border-2 border-dashed border-black/40 p-10 text-center">
-                  <span className="badge bg-sage">Step 1</span>
-                  <p className="max-w-sm font-sans text-sm font-medium text-mute">
-                    Drop your certificate template here (PNG or JPG, max 10MB), or use
-                    the <span className="font-bold text-ink underline decoration-2 underline-offset-2">Upload image</span> button above.
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  className="flex min-h-[320px] w-full flex-col items-center justify-center gap-4 border-2 border-dashed border-black/40 p-10 text-center transition-colors hover:border-black hover:bg-brand/20 disabled:cursor-wait"
+                >
+                  <span className="badge bg-sage">Step 1 — click to choose</span>
+                  <span className="btn-primary pointer-events-none">
+                    {uploading ? 'UPLOADING…' : 'CHOOSE TEMPLATE IMAGE'}
+                  </span>
+                  <span className="max-w-sm font-sans text-sm font-medium text-mute">
+                    Or drag &amp; drop your certificate template here
+                    (PNG or JPG, max 10MB).
+                  </span>
+                </button>
               )}
               {uploading && (
                 <div className="absolute inset-0 flex items-center justify-center bg-paper/80">
