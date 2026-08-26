@@ -514,7 +514,7 @@ export default function Home() {
           </div>
         </div>
         <div className="mx-auto mt-14 flex max-w-6xl flex-col items-center justify-between gap-3 border-t-2 border-coal-soft pt-6 font-sans text-xs font-medium text-sage/50 sm:flex-row">
-          <span>© {new Date().getFullYear()} CertSaS — created by Kalmadi Saisiddi</span>
+          <span>© {new Date().getFullYear()} CertSaS — Developed by Kalmadi Saisiddi</span>
           <span>Built with Next.js + Supabase</span>
         </div>
       </footer>

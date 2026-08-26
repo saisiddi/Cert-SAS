@@ -71,6 +71,20 @@ export default async function ClaimPage({
           passcodeProtected={cert.passcode_protected}
         />
       </main>
+
+      <footer className="mt-4 border-t-2 border-black bg-coal px-6 py-8 text-center">
+        <div className="mx-auto flex max-w-3xl flex-col items-center gap-1.5">
+          <span className="font-display text-lg font-extrabold tracking-tighter text-white">
+            CertSaS
+          </span>
+          <span className="font-sans text-sm font-bold text-sage/80">
+            Developed by Kalmadi Saisiddi
+          </span>
+          <span className="font-sans text-xs font-medium text-sage/40">
+            Built with Next.js + Supabase
+          </span>
+        </div>
+      </footer>
     </div>
   )
 }
