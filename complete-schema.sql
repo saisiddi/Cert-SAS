@@ -36,6 +36,9 @@ create table if not exists public.certificate_claims (
 
 create index if not exists certificate_claims_certificate_id_idx on public.certificate_claims(certificate_id);
 
+-- One claim per (certificate, recipient name) — retries / double downloads must not duplicate claims.
+create unique index if not exists certificate_claims_cert_name_uniq on public.certificate_claims(certificate_id, lower(recipient_name));
+
 -- Passcodes table
 create table if not exists public.certificate_passcodes (
   certificate_id uuid primary key references public.certificates(id) on delete cascade,

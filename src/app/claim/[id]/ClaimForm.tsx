@@ -40,6 +40,35 @@ export default function ClaimForm({
   const [downloading, setDownloading] = useState<'pdf' | 'jpg' | null>(null)
   const [downloaded, setDownloaded] = useState(false)
   const [imageBroken, setImageBroken] = useState(false)
+  const [downloadError, setDownloadError] = useState<string | null>(null)
+  // Names already logged for this certificate in this browser session — keeps
+  // retries / PDF+JPG double-downloads from creating duplicate claims.
+  // Backed by sessionStorage so a page refresh (the classic retry loop) also
+  // stays deduped; the DB unique index catches everything beyond that.
+  const claimedNamesRef = useRef<Set<string>>(
+    (() => {
+      if (typeof window === 'undefined') return new Set()
+      try {
+        return new Set<string>(
+          JSON.parse(sessionStorage.getItem(`claims-${certificateId}`) || '[]')
+        )
+      } catch {
+        return new Set<string>()
+      }
+    })()
+  )
+
+  function markClaimed(certKey: string, lowerName: string) {
+    claimedNamesRef.current.add(lowerName)
+    try {
+      sessionStorage.setItem(
+        `claims-${certKey}`,
+        JSON.stringify(Array.from(claimedNamesRef.current))
+      )
+    } catch {
+      // storage full/blocked — ref still dedups within this mount
+    }
+  }
 
   const trimmedName = name.trim()
   const canDownload = trimmedName.length > 0 && (!passcodeProtected || passVerified)
@@ -93,9 +122,17 @@ export default function ClaimForm({
   async function downloadAs(type: 'pdf' | 'jpg') {
     if (!canDownload || downloading || !canvasRef.current) return
     setDownloading(type)
+    setDownloadError(null)
 
     try {
-      await renderPreview(trimmedName)
+      // One retry — a transient template-image hiccup should never turn into a
+      // dead end; the recipient would just hammer the button and log duplicates.
+      try {
+        await renderPreview(trimmedName)
+      } catch {
+        await new Promise((r) => setTimeout(r, 500))
+        await renderPreview(trimmedName)
+      }
       const safeName = trimmedName.replace(/[^\w\s-]/g, '').replace(/\s+/g, '_')
 
       if (type === 'jpg') {
@@ -118,9 +155,18 @@ export default function ClaimForm({
       setDownloaded(true)
       setTimeout(() => setDownloaded(false), 4000)
       // Fire-and-forget claim log — must never block the download (FR-33).
-      insertClaim(certificateId, trimmedName)
+      // Skipped when this exact name was already claimed in this session, and
+      // server-side dedup catches the rest.
+      if (!claimedNamesRef.current.has(trimmedName.toLowerCase())) {
+        markClaimed(certificateId, trimmedName.toLowerCase())
+        insertClaim(certificateId, trimmedName).catch(() => {
+          claimedNamesRef.current.delete(trimmedName.toLowerCase())
+        })
+      }
     } catch {
-      setImageBroken(true)
+      // Keep the canvas alive — only the download failed. A clear inline hint
+      // tells the recipient to tap again instead of showing a broken state.
+      setDownloadError("Couldn't prepare the download — please tap the button again.")
     }
 
     setDownloading(null)
@@ -226,6 +272,12 @@ export default function ClaimForm({
             {downloading === 'jpg' ? 'PREPARING…' : 'DOWNLOAD JPG'}
           </button>
         </div>
+
+        {downloadError && (
+          <p className="text-center font-sans text-[12px] font-bold text-danger">
+            {downloadError}
+          </p>
+        )}
 
         {downloaded && (
           <p className="text-center font-sans text-[12px] font-bold text-ink">

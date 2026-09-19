@@ -262,9 +262,18 @@ export async function verifyPasscode(certificateId: string, passcode: string) {
 export async function insertClaim(certificateId: string, recipientName: string) {
   const supabase = await createClient()
   const name = recipientName.trim().slice(0, 100)
-  if (!name) return
-  await (supabase as any).from('certificate_claims').insert({
+  if (!name || !certificateId) return
+
+  // Dedup happens at the DB level: the unique index on
+  // (certificate_id, lower(recipient_name)) rejects repeat claims, and we
+  // treat that violation as success. RLS only allows anon INSERTs, so a
+  // read-before-write check would always come back empty for visitors.
+  const { error } = await (supabase as any).from('certificate_claims').insert({
     certificate_id: certificateId,
     recipient_name: name,
   })
+
+  if (error && (error as any).code !== '23505') {
+    console.error('insertClaim failed:', error.message)
+  }
 }
