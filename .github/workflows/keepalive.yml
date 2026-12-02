@@ -2,26 +2,25 @@ name: Keep Supabase awake
 
 on:
   schedule:
-    # Runs daily at 05:30 UTC — well within Supabase's 7-day idle pause window.
-    - cron: '30 5 * * *'
-  # Lets you trigger it manually from the Actions tab to test immediately.
+    - cron: '17 5 */2 * *'
   workflow_dispatch:
-
-env:
-  SUPABASE_URL: "https://ljhtbuqwbgrwnwkeldfa.supabase.co"
-  # Anon/publishable key — intentionally public (ships in the browser bundle).
-  # Move to repo Secrets (SUPABASE_ANON_KEY) if you want it out of git history.
-  SUPABASE_ANON_KEY: "sb_publishable_lZB5es42T9hZ9L5PZ-f3pQ_oXHMUGUw"
 
 jobs:
   ping:
     runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
     steps:
-      - name: Light query to Supabase (prevents project pause)
+      - name: Query a real table and assert valid JSON
         run: |
-          code=$(curl -s -o /dev/null -w "%{http_code}" \
-            -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
-            "${SUPABASE_URL}/rest/v1/certificates?select=id&limit=1")
-          echo "Supabase ping responded with HTTP $code"
-          if [ "$code" -ge 400 ]; then exit 1; fi
+          set -euo pipefail
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::SUPABASE_URL / SUPABASE_ANON_KEY secrets are not set"; exit 1
+          fi
+          code=$(curl -sS -m 30 -o body.json -w '%{http_code}' \
+            -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            "$SUPABASE_URL/rest/v1/certificates?select=id&limit=1")
+          if [ "$code" != 200 ]; then echo "::error::Supabase REST returned HTTP $code"; exit 1; fi
+          jq -e 'type == "array"' body.json >/dev/null || { echo "::error::Response is not a JSON array"; exit 1; }
+          echo "Supabase OK (HTTP 200, valid JSON)"
