@@ -97,7 +97,30 @@ export async function renderCertificate({
   // (originX left/center/right), so the preview matches the download 1:1.
   ctx.textAlign = textAlign
   ctx.textBaseline = 'middle'
-  ctx.font = fontString(fontSize, fontFamily)
   ctx.fillStyle = fontColor
-  ctx.fillText(trimmed, x, y)
+
+  // Shrink long names to fit between the anchor and the image edge (5% margin),
+  // then truncate with an ellipsis only below the minimum size. y never moves,
+  // so the baseline stays identical for every name.
+  const margin = imageWidth * 0.05
+  const room =
+    textAlign === 'left' ? imageWidth - margin - x
+    : textAlign === 'right' ? x - margin
+    : 2 * Math.min(x - margin, imageWidth - x - margin)
+  const maxWidth = Math.max(room, imageWidth * 0.2)
+  const minSize = Math.max(12, Math.round(fontSize * 0.4))
+  let size = fontSize
+  ctx.font = fontString(size, fontFamily)
+  while (size > minSize && ctx.measureText(trimmed).width > maxWidth) {
+    size -= 1
+    ctx.font = fontString(size, fontFamily)
+  }
+  let text = trimmed
+  if (ctx.measureText(text).width > maxWidth) {
+    while (text.length > 1 && ctx.measureText(`${text}…`).width > maxWidth) {
+      text = text.slice(0, -1).trimEnd()
+    }
+    text += '…'
+  }
+  ctx.fillText(text, x, y)
 }
