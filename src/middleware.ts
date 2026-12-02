@@ -56,6 +56,12 @@ export async function middleware(request: NextRequest) {
 
     return supabaseResponse
   } catch {
+    // Fail closed: if auth can't be checked, never let /dashboard through.
+    if (request.nextUrl.pathname.startsWith('/dashboard')) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/login'
+      return NextResponse.redirect(url)
+    }
     return NextResponse.next({ request })
   }
 }

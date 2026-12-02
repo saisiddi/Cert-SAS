@@ -89,7 +89,7 @@ export default async function StatsPage({
         </div>
 
         <div className="grid items-start gap-6 lg:grid-cols-2">
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             <div className="card-pop p-5">
               <div className="mb-4 flex items-center gap-2 border-b-2 border-black pb-3">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
@@ -127,7 +127,7 @@ export default async function StatsPage({
             <DeleteButton certificateId={cert.id} />
           </div>
 
-          <div className="card-pop p-5">
+          <div className="card-pop min-w-0 p-5">
             <div className="mb-4 flex items-center justify-between border-b-2 border-black pb-3">
               <span className="font-sans text-xs font-bold uppercase tracking-[0.12em] text-mute">
                 Claims ({claimList.length})
