@@ -1,5 +1,7 @@
 "use client"
 
+import { fontStack, loadCertFont } from './fonts'
+
 export interface RenderOptions {
   imageUrl: string
   name: string
@@ -57,10 +59,8 @@ async function loadImage(url: string): Promise<HTMLImageElement> {
   throw new Error('Failed to load image')
 }
 
-// CSS font shorthand requires quoting family names that contain spaces.
 function fontString(size: number, family: string): string {
-  const quoted = family.includes(' ') ? `"${family}"` : family
-  return `${size}px ${quoted}`
+  return `${size}px ${fontStack(family)}`
 }
 
 export async function renderCertificate({
@@ -79,7 +79,7 @@ export async function renderCertificate({
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Could not get canvas context')
 
-  const img = await loadImage(imageUrl)
+  const [img] = await Promise.all([loadImage(imageUrl), loadCertFont(fontFamily, fontSize, name)])
 
   // Setting width/height also clears the canvas, no explicit clear needed.
   canvas.width = imageWidth
