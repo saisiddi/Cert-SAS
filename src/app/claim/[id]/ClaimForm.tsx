@@ -76,7 +76,7 @@ export default function ClaimForm({
   // The template preview is always visible; the recipient's name renders live
   // as they type. The pass only gates downloads, not the preview.
   const renderPreview = useCallback(
-    async (recipientName: string) => {
+    async (recipientName: string, rethrow = false) => {
       if (!canvasRef.current || !imageUrl) return
       try {
         await renderCertificate({
@@ -93,7 +93,9 @@ export default function ClaimForm({
           canvas: canvasRef.current,
         })
         setImageBroken(false)
-      } catch {
+      } catch (e) {
+        // Download path rethrows so its retry can fire; keep the canvas mounted.
+        if (rethrow) throw e
         setImageBroken(true)
       }
     },
@@ -128,10 +130,10 @@ export default function ClaimForm({
       // One retry — a transient template-image hiccup should never turn into a
       // dead end; the recipient would just hammer the button and log duplicates.
       try {
-        await renderPreview(trimmedName)
+        await renderPreview(trimmedName, true)
       } catch {
         await new Promise((r) => setTimeout(r, 500))
-        await renderPreview(trimmedName)
+        await renderPreview(trimmedName, true)
       }
       const safeName = trimmedName.replace(/[^\w\s-]/g, '').replace(/\s+/g, '_')
 
