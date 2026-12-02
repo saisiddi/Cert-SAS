@@ -1,5 +1,7 @@
 ﻿"use client"
 
+import { FONT_OPTIONS } from '@/lib/fonts'
+
 interface FieldStylePanelProps {
   config: {
     fontFamily: string
@@ -10,16 +12,6 @@ interface FieldStylePanelProps {
   onChange: (config: FieldStylePanelProps['config']) => void
 }
 
-const FONTS = [
-  'Helvetica',
-  'Arial',
-  'Georgia',
-  'Times New Roman',
-  'Courier New',
-  'Verdana',
-  'Trebuchet MS',
-  'Impact',
-]
 
 export default function FieldStylePanel({ config, onChange }: FieldStylePanelProps) {
   function update<K extends keyof FieldStylePanelProps['config']>(
@@ -51,7 +43,7 @@ export default function FieldStylePanel({ config, onChange }: FieldStylePanelPro
             onChange={(e) => update('fontFamily', e.target.value)}
             className="input cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20fill%3D%22%23000000%22%3E%3Cpath%20d%3D%22M2%204l4%204%204-4%22%2F%3E%3C%2Fsvg%3E')] bg-[length:12px] bg-[right_10px_center] bg-no-repeat pr-8"
           >
-            {FONTS.map((f) => (
+            {(FONT_OPTIONS.includes(config.fontFamily) ? FONT_OPTIONS : [config.fontFamily, ...FONT_OPTIONS]).map((f) => (
               <option key={f} value={f}>
                 {f}
               </option>

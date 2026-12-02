@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { updateCertificate } from '@/lib/actions'
+import { fontStack, loadCertFont, DEFAULT_FONT, DEFAULT_COLOR } from '@/lib/fonts'
 import FieldStylePanel from './FieldStylePanel'
 import QrModal from './QrModal'
 import PasscodeToggle from './PasscodeToggle'
@@ -43,9 +44,9 @@ export default function CertificateEditor({
     height: certificate?.image_height || 0,
   })
   const [fieldConfig, setFieldConfig] = useState({
-    fontFamily: certificate?.font_family || 'Helvetica',
+    fontFamily: certificate?.font_family || DEFAULT_FONT,
     fontSize: certificate?.font_size || 48,
-    fontColor: certificate?.font_color || '#000000',
+    fontColor: certificate?.font_color || DEFAULT_COLOR,
     textAlign: (certificate?.text_align || 'center') as 'left' | 'center' | 'right',
   })
   const fieldPosRef = useRef({
@@ -109,7 +110,7 @@ export default function CertificateEditor({
       originX: cfg.textAlign,
       originY: 'middle',
       textAlign: cfg.textAlign,
-      fontFamily: cfg.fontFamily,
+      fontFamily: fontStack(cfg.fontFamily),
       fontSize: cfg.fontSize / scaleFactor,
       fill: cfg.fontColor,
       editable: false,
@@ -123,6 +124,13 @@ export default function CertificateEditor({
     })
     fCanvas.add(text)
     textFieldRef.current = text
+    loadCertFont(cfg.fontFamily, cfg.fontSize).then(() => {
+      text.set({ fontFamily: fontStack(cfg.fontFamily) })
+      fabric.util.clearFabricFontCache()
+      text.initDimensions?.()
+      text.dirty = true
+      fCanvas.requestRenderAll()
+    })
     setHasField(true)
     fCanvas.setActiveObject(text)
     fCanvas.requestRenderAll()
@@ -252,12 +260,21 @@ export default function CertificateEditor({
     t.set({
       originX: cfg.textAlign,
       textAlign: cfg.textAlign,
-      fontFamily: cfg.fontFamily,
+      fontFamily: fontStack(cfg.fontFamily),
       fontSize: cfg.fontSize / scaleFactor,
       fill: cfg.fontColor,
     })
     fc.requestRenderAll()
     syncFieldPos(fc)
+    // Re-measure and redraw once the web font is actually available.
+    loadCertFont(cfg.fontFamily, cfg.fontSize).then(() => {
+      t.set({ fontFamily: fontStack(cfg.fontFamily) })
+      fabric.util.clearFabricFontCache()
+      t.initDimensions?.()
+      t.dirty = true
+      fc.requestRenderAll()
+      syncFieldPos(fc)
+    })
   }, [fieldConfig])
 
   async function handleFile(file: File | undefined) {
